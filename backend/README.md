@@ -191,6 +191,19 @@ uvicorn app.main:app --reload
 
 The API will be available at `http://localhost:8000`
 
+### Initialize the scheme catalogue
+
+After applying migrations, seed the relational catalogue from the versioned
+eligibility and presentation data:
+
+```bash
+python -m scripts.seed_schemes
+```
+
+The command is idempotent. It creates missing canonical schemes, updates
+matching rows, marks canonical schemes active, and preserves unrelated scheme
+rows and all citizen data.
+
 ### Setup (Docker)
 
 1. **Build and run with Docker Compose**

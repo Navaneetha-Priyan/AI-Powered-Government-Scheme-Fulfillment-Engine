@@ -29,6 +29,7 @@ class GovernmentScheme {
     this.application = const [],
     this.sourceStatus,
     this.sourcePdf,
+    this.sourceDocument,
   });
 
   final String id;
@@ -59,6 +60,14 @@ class GovernmentScheme {
   final List<String> application;    // numbered application steps
   final String? sourceStatus;
   final String? sourcePdf;
+  final String? sourceDocument;
+
+  bool get hasCuratedDetailFields =>
+      about != null ||
+      benefitsList.isNotEmpty ||
+      whoItIsFor != null ||
+      documents.isNotEmpty ||
+      application.isNotEmpty;
 
   bool get hasDetailFields =>
       eligibilitySummary != null ||
@@ -141,6 +150,7 @@ class GovernmentScheme {
       application: _stringList(json['application']),
       sourceStatus: json['source_status']?.toString(),
       sourcePdf: json['source_pdf']?.toString(),
+      sourceDocument: json['source_document']?.toString(),
     );
   }
 

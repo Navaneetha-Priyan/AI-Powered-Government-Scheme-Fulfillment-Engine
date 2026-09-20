@@ -238,7 +238,7 @@ class SchemeProvider extends ChangeNotifier {
   Future<GovernmentScheme?> loadSchemeDetail(String schemeId) async {
     selectScheme(schemeId);
     final cached = _schemeCache[schemeId];
-    if (cached != null && cached.hasDetailFields) {
+    if (cached != null && cached.hasCuratedDetailFields) {
       return cached;
     }
 

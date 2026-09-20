@@ -25,6 +25,7 @@ class ProcessingStatus(str, enum.Enum):
 class GovernmentScheme(Base):
     __tablename__ = "government_schemes"
     id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid4()))
+    canonical_scheme_id = Column(String(100), nullable=True, unique=True, index=True)
     scheme_name = Column(String(255), nullable=False, unique=True, index=True)
     description = Column(Text, nullable=False)
     category = Column(String(100), nullable=False, index=True)

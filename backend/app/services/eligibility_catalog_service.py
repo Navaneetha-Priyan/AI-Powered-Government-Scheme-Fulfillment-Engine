@@ -48,7 +48,11 @@ def get_catalogue_entry_for_scheme(scheme: Any) -> Optional[SchemeEligibilityCat
     if not scheme:
         return None
 
-    scheme_id = getattr(scheme, "scheme_id", None) or getattr(scheme, "id", None)
+    scheme_id = (
+        getattr(scheme, "canonical_scheme_id", None)
+        or getattr(scheme, "scheme_id", None)
+        or getattr(scheme, "id", None)
+    )
     by_id = get_catalogue_entry(str(scheme_id or ""))
     if by_id:
         return by_id

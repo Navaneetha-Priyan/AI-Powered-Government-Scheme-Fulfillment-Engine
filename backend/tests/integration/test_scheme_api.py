@@ -228,6 +228,28 @@ def test_scheme_detail_returns_clean_presentation_not_raw_extraction(
     assert data["benefits"] is None
 
 
+def test_scheme_list_returns_curated_presentation_fields(
+    client: TestClient, auth_headers: dict
+):
+    payload = {
+        **PAYLOAD,
+        "scheme_name": "PM-KISAN Operational Guidelines",
+    }
+    created = client.post("/api/schemes", json=payload, headers=auth_headers)
+    assert created.status_code == 201
+
+    response = client.get("/api/schemes", headers=auth_headers)
+    assert response.status_code == 200
+    item = next(
+        item
+        for item in response.json()["data"]["items"]
+        if item["id"] == created.json()["data"]["id"]
+    )
+    assert item["display_name"] == "PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)"
+    assert item["about"].startswith("PM-KISAN gives income support")
+    assert item["benefits_list"]
+
+
 def test_non_catalogue_scheme_gets_safe_fallback_not_raw_extraction(
     client: TestClient, auth_headers: dict
 ):

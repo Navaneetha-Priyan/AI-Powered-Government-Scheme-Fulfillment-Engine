@@ -29,7 +29,12 @@ class GovernmentSchemeRepository:
             raise DatabaseError(f"Failed to create scheme: {exc}") from exc
 
     def get(self, scheme_id: str, include_deleted: bool = False) -> Optional[GovernmentScheme]:
-        query = self.db.query(GovernmentScheme).filter(GovernmentScheme.id == scheme_id)
+        query = self.db.query(GovernmentScheme).filter(
+            or_(
+                GovernmentScheme.id == scheme_id,
+                GovernmentScheme.canonical_scheme_id == scheme_id,
+            )
+        )
         if not include_deleted:
             query = query.filter(GovernmentScheme.is_deleted == False)  # noqa: E712
         return query.first()

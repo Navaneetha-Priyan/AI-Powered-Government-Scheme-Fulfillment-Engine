@@ -25,9 +25,6 @@ List<String> checkHumanizedDocuments(EligibilityCheck check) {
   return labels;
 }
 
-/// Safe citizen-facing fallback (shared with the presentation validator).
-/// Raw PDF extraction is never used as a fallback — the section shows this
-/// text instead.
 const String _aboutFallback = schemeAboutFallback;
 
 class SchemeDetailScreen extends StatefulWidget {
@@ -69,20 +66,6 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
   /// "What you get": validated curated benefit bullets. When none exist the
   /// section is omitted entirely — raw extraction is never displayed.
   List<String> _benefitsBullets(GovernmentScheme scheme) => scheme.cleanBenefits;
-
-  /// "Documents you may need": curated human-readable document names only.
-  /// The raw `required_documents` column is never used as a fallback.
-  String _documentsBody(GovernmentScheme scheme) {
-    final docs = scheme.cleanDocuments;
-    return docs.isEmpty ? 'Not specified' : docs.join('\n');
-  }
-
-  /// "How to apply": curated application steps only. The raw
-  /// `application_process` column is never used as a fallback.
-  String _applicationBody(GovernmentScheme scheme) {
-    final steps = scheme.cleanApplication;
-    return steps.isEmpty ? 'Not specified' : steps.join('\n');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,14 +122,16 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
                   title: 'Who this is for',
                   body: selected.cleanWhoItIsFor!,
                 ),
-              _InfoSection(
-                title: 'Eligibility criteria',
-                body: selected.cleanEligibilitySummary ?? 'Not specified',
-              ),
-              _InfoSection(
-                title: 'Documents you may need',
-                body: _documentsBody(selected),
-              ),
+              if (selected.cleanEligibilitySummary != null)
+                _InfoSection(
+                  title: 'Eligibility criteria',
+                  body: selected.cleanEligibilitySummary!,
+                ),
+              if (selected.cleanDocuments.isNotEmpty)
+                _InfoSection(
+                  title: 'Documents you may need',
+                  body: selected.cleanDocuments.join('\n'),
+                ),
               // "What you get": only rendered when curated, validated benefit
               // bullets exist. Raw PDF benefits are never displayed, and an
               // empty list omits the section entirely.
@@ -157,10 +142,11 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
                       .map((benefit) => '• $benefit')
                       .join('\n'),
                 ),
-              _InfoSection(
-                title: 'How to apply',
-                body: _applicationBody(selected),
-              ),
+              if (selected.cleanApplication.isNotEmpty)
+                _InfoSection(
+                  title: 'How to apply',
+                  body: selected.cleanApplication.join('\n'),
+                ),
               _InfoSection(title: 'Department', body: selected.department),
               _InfoSection(
                   title: 'State', body: selected.state ?? 'All India'),
@@ -170,10 +156,16 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
                   selected.updatedAt ?? selected.createdAt,
                 ),
               ),
-              _InfoSection(
-                title: 'Contact information',
-                body: selected.officialLink ?? 'Not available',
-              ),
+              if (selected.officialLink != null)
+                _InfoSection(
+                  title: 'Official link',
+                  body: selected.officialLink!,
+                ),
+              if (selected.sourceDocument != null)
+                _InfoSection(
+                  title: 'Source document',
+                  body: selected.sourceDocument!,
+                ),
             ],
           ),
         );

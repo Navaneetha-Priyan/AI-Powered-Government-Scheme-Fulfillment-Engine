@@ -339,6 +339,7 @@ def presentation_for_scheme(scheme: Any) -> dict[str, Any]:
             "short_description": FALLBACK_DESCRIPTION,
             "benefits": [],
             "needs_review": True,
+            "source_document": None,
             "who_it_is_for": None,
             "eligibility_summary": None,
             "eligibility_summary_needs_review": True,
@@ -390,6 +391,7 @@ def presentation_for_scheme(scheme: Any) -> dict[str, Any]:
         "benefits": benefits,
         "needs_review": needs_review
         or bool(entry["benefits_needs_review"] and not benefits),
+        "source_document": entry.get("source_document") or None,
         "who_it_is_for": who_it_is_for,
         "eligibility_summary": eligibility_summary,
         "eligibility_summary_needs_review": bool(

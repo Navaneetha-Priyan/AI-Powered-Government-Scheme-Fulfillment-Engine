@@ -65,6 +65,7 @@ class SchemeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    canonical_scheme_id: Optional[str] = None
     scheme_name: str
     description: str
     category: str
@@ -90,11 +91,9 @@ class SchemeResponse(BaseModel):
     about: Optional[str] = None
     benefits_list: Optional[list[str]] = None
     who_it_is_for: Optional[str] = None
-    eligibility_summary: Optional[str] = None
     documents: Optional[list[str]] = None
     application: Optional[list[str]] = None
-    source_status: Optional[str] = None
-    source_pdf: Optional[str] = None
+    source_document: Optional[str] = None
 
 
 class SchemeDocumentResponse(BaseModel):
