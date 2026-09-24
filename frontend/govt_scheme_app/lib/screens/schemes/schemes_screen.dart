@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/localization/app_strings.dart';
 import '../../core/utils/presentation_text.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/widgets/app_states.dart';
 import '../../providers/scheme_provider.dart';
 import 'scheme_detail_screen.dart';
@@ -67,8 +67,9 @@ class _SchemesScreenState extends State<SchemesScreen> {
   Widget build(BuildContext context) {
     return Consumer<SchemeProvider>(
       builder: (context, provider, _) {
+        final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          appBar: AppBar(title: const Text('Scheme Discovery')),
+          appBar: AppBar(title: Text(l10n.schemeDiscovery)),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
@@ -80,17 +81,19 @@ class _SchemesScreenState extends State<SchemesScreen> {
                       controller: _searchController,
                       onChanged: provider.search,
                       decoration: InputDecoration(
-                        hintText: 'Search schemes',
+                        hintText: l10n.searchSchemes,
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _searchController.text.isEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.tune_rounded),
+                                tooltip: l10n.filters,
                                 onPressed: () => setState(
                                   () => _filtersExpanded = !_filtersExpanded,
                                 ),
                               )
                             : IconButton(
                                 icon: const Icon(Icons.clear_rounded),
+                                tooltip: l10n.clear,
                                 onPressed: () {
                                   _searchController.clear();
                                   provider.search('');
@@ -110,22 +113,22 @@ class _SchemesScreenState extends State<SchemesScreen> {
                         runSpacing: 12,
                         children: [
                           _FilterChip(
-                            label: 'Category',
+                            label: l10n.category,
                             value: provider.filters.category,
                             onTap: () => _showFilterSheet(provider),
                           ),
                           _FilterChip(
-                            label: 'State',
+                            label: l10n.state,
                             value: provider.filters.state,
                             onTap: () => _showFilterSheet(provider),
                           ),
                           _FilterChip(
-                            label: 'Department',
+                            label: l10n.departmentLabel,
                             value: provider.filters.department,
                             onTap: () => _showFilterSheet(provider),
                           ),
                           _FilterChip(
-                            label: 'Status',
+                            label: l10n.status,
                             value: provider.filters.eligibilityStatus,
                             onTap: () => _showFilterSheet(provider),
                           ),
@@ -134,19 +137,19 @@ class _SchemesScreenState extends State<SchemesScreen> {
                     ),
                   Expanded(
                     child: provider.isLoading && provider.schemes.isEmpty
-                        ? const AppLoadingView(message: 'Loading schemes...')
+                        ? const AppLoadingView(
+                            messageKey: AppMessageKey.schemesLoading,
+                          )
                         : provider.errorMessage != null &&
                               provider.schemes.isEmpty
                         ? AppErrorView(
-                            message: AppStrings.friendlyError(
-                              provider.errorMessage!,
-                            ),
+                            message: provider.errorMessage!,
                             onRetry: () => provider.loadSchemes(refresh: true),
                           )
                         : provider.schemes.isEmpty
                         ? EmptyStateView(
-                            message: 'No schemes found',
-                            subtitle: 'Try a different keyword or filter.',
+                            message: l10n.noSchemesFound,
+                            subtitle: l10n.tryDifferentKeywordOrFilter,
                             icon: Icons.description_outlined,
                           )
                         : RefreshIndicator(
@@ -169,7 +172,11 @@ class _SchemesScreenState extends State<SchemesScreen> {
                                           ? const CircularProgressIndicator()
                                           : TextButton(
                                               onPressed: _loadMore,
-                                              child: const Text('Load more'),
+                                              child: Text(
+                                                  l10n.loadMore,
+                                                  softWrap: true,
+                                                  textAlign: TextAlign.center,
+                                                ),
                                             ),
                                     ),
                                   );
@@ -193,20 +200,37 @@ class _SchemesScreenState extends State<SchemesScreen> {
                                         // Curated short description only. The
                                         // raw `description` column (PDF
                                         // extraction) is never displayed.
+                                        // When no clean text exists the
+                                        // localized fallback below is shown;
+                                        // the data contract and the
+                                        // presentation-hardening rule
+                                        // ("hide, never leak raw text")
+                                        // stay exactly as before.
                                         Text(
                                           scheme.cleanShortDescription ??
-                                              schemeAboutFallback,
+                                              l10n.schemeAboutFallback,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
+                                          softWrap: true,
                                         ),
                                         const SizedBox(height: 8),
                                         Wrap(
                                           spacing: 8,
                                           runSpacing: 6,
                                           children: [
-                                            Chip(label: Text(scheme.category)),
                                             Chip(
-                                              label: Text(scheme.department),
+                                              label: Text(localizedAdministrativeValue(
+                                                scheme.category,
+                                                Localizations.localeOf(context)
+                                                    .languageCode,
+                                              )),
+                                            ),
+                                            Chip(
+                                              label: Text(localizedAdministrativeValue(
+                                                scheme.department,
+                                                Localizations.localeOf(context)
+                                                    .languageCode,
+                                              )),
                                             ),
                                           ],
                                         ),
@@ -241,6 +265,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
   }
 
   Future<void> _showFilterSheet(SchemeProvider provider) async {
+    final l10n = AppLocalizations.of(context)!;
     final categoryController = TextEditingController(
       text: provider.filters.category ?? '',
     );
@@ -269,31 +294,32 @@ class _SchemesScreenState extends State<SchemesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Filters', style: Theme.of(context).textTheme.titleLarge),
+                Text(l10n.filters, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 16),
                 TextField(
                   controller: categoryController,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: l10n.category),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: stateController,
-                  decoration: const InputDecoration(labelText: 'State'),
+                  decoration: InputDecoration(labelText: l10n.state),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: departmentController,
-                  decoration: const InputDecoration(labelText: 'Department'),
+                  decoration: InputDecoration(labelText: l10n.departmentLabel),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: statusController,
-                  decoration: const InputDecoration(
-                    labelText: 'Eligibility status',
+                  decoration: InputDecoration(
+                    labelText: l10n.eligibilityStatus,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: OutlinedButton(
@@ -301,7 +327,11 @@ class _SchemesScreenState extends State<SchemesScreen> {
                           Navigator.pop(sheetContext);
                           await provider.clearFilters();
                         },
-                        child: const Text('Clear'),
+                        child: Text(
+                          l10n.clear,
+                          softWrap: true,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -316,7 +346,11 @@ class _SchemesScreenState extends State<SchemesScreen> {
                             eligibilityStatus: statusController.text.trim(),
                           );
                         },
-                        child: const Text('Apply'),
+                        child: Text(
+                          l10n.apply,
+                          softWrap: true,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ],

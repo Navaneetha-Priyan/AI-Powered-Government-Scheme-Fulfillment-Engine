@@ -39,6 +39,8 @@ PRESENTATION_PATH = (
     / "data"
     / "scheme_presentation.json"
 )
+TAMIL_PRESENTATION_PATH = PRESENTATION_PATH.with_name("scheme_presentation.ta.json")
+SUPPORTED_PRESENTATION_LANGUAGES = {"en", "ta"}
 
 # Safe citizen-facing fallback. Raw PDF extraction is NEVER used as fallback.
 FALLBACK_DESCRIPTION = "Information about this scheme is being prepared."
@@ -270,12 +272,66 @@ def load_scheme_presentation() -> dict[str, dict[str, Any]]:
     return out
 
 
-def get_presentation_by_scheme_id(scheme_id: str) -> Optional[dict[str, Any]]:
-    """Return the raw presentation entry for a canonical scheme_id."""
+def normalize_presentation_language(language: Optional[str] = None) -> str:
+    """Normalize a requested presentation language, defaulting safely to English."""
+    if not isinstance(language, str):
+        return "en"
+    normalized = language.strip().lower().replace("_", "-").split("-", 1)[0]
+    return normalized if normalized in SUPPORTED_PRESENTATION_LANGUAGES else "en"
+
+
+def _load_presentation_file(path: Path) -> dict[str, dict[str, Any]]:
+    if not path.exists():
+        return {}
+    with path.open("r", encoding="utf-8") as handle:
+        payload = json.load(handle)
+    out: dict[str, dict[str, Any]] = {}
+    for item in payload.get("schemes", []):
+        scheme_id = str(item.get("scheme_id", "")).strip()
+        if scheme_id:
+            out[scheme_id] = item
+    return out
+
+
+@lru_cache(maxsize=1)
+def load_tamil_scheme_presentation() -> dict[str, dict[str, Any]]:
+    """Load Tamil presentation data when an approved source file exists."""
+    if not TAMIL_PRESENTATION_PATH.exists():
+        return {}
+    try:
+        return _load_presentation_file(TAMIL_PRESENTATION_PATH)
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Tamil presentation data unavailable: %s", exc)
+        return {}
+
+
+def load_presentation_language(language: Optional[str] = None) -> dict[str, dict[str, Any]]:
+    """Load one language, with field-level English fallback when Tamil is partial."""
+    requested = normalize_presentation_language(language)
+    english = load_scheme_presentation()
+    if requested == "en":
+        return english
+    tamil = load_tamil_scheme_presentation()
+    if not tamil:
+        return english
+    merged = {scheme_id: dict(entry) for scheme_id, entry in english.items()}
+    for scheme_id, entry in tamil.items():
+        if scheme_id not in merged:
+            continue
+        for field, value in entry.items():
+            if field != "scheme_id" and value is not None and value != "" and value != []:
+                merged[scheme_id][field] = value
+    return merged
+
+
+def get_presentation_by_scheme_id(
+    scheme_id: str, language: Optional[str] = None
+) -> Optional[dict[str, Any]]:
+    """Return a localized presentation entry with English field fallback."""
     normalized = (scheme_id or "").strip()
     if not normalized:
         return None
-    entries = load_scheme_presentation()
+    entries = load_presentation_language(language)
     if normalized in entries:
         return entries[normalized]
     lowered = normalized.lower()
@@ -284,9 +340,9 @@ def get_presentation_by_scheme_id(scheme_id: str) -> Optional[dict[str, Any]]:
             return entry
     return None
 
-
-
-def resolve_presentation_for_scheme(scheme: Any) -> Optional[dict[str, Any]]:
+def resolve_presentation_for_scheme(
+    scheme: Any, language: Optional[str] = None
+) -> Optional[dict[str, Any]]:
     """Resolve a presentation entry for a DB scheme-like object.
 
     Uses the existing canonical eligibility catalogue identity mapping —
@@ -294,12 +350,14 @@ def resolve_presentation_for_scheme(scheme: Any) -> Optional[dict[str, Any]]:
     """
     entry = get_catalogue_entry_for_scheme(scheme)
     if entry is not None:
-        presentation = get_presentation_by_scheme_id(entry.scheme_id)
+        presentation = get_presentation_by_scheme_id(entry.scheme_id, language)
         if presentation is not None:
             return presentation
     # Direct fallback: presentation keys mirror catalogue scheme_ids, which are
     # also stored on the DB scheme for catalogue-backed records.
-    return get_presentation_by_scheme_id(str(getattr(scheme, "scheme_id", "") or ""))
+    return get_presentation_by_scheme_id(
+        str(getattr(scheme, "scheme_id", "") or ""), language
+    )
 
 
 def clean_benefit_bullets(benefits: list[str]) -> list[str]:
@@ -323,7 +381,9 @@ def _validate_text_list(items: list[str], max_len: int = _MAX_BULLET_LENGTH) -> 
     return out
 
 
-def presentation_for_scheme(scheme: Any) -> dict[str, Any]:
+def presentation_for_scheme(
+    scheme: Any, language: Optional[str] = None
+) -> dict[str, Any]:
     """Citizen-facing presentation fields for one scheme, always safe.
 
     Returns a dict with:
@@ -332,7 +392,11 @@ def presentation_for_scheme(scheme: Any) -> dict[str, Any]:
     Missing/noisy/unreviewed content is replaced by the safe fallback —
     raw PDF extraction is never returned.
     """
-    entry = resolve_presentation_for_scheme(scheme) if scheme is not None else None
+    entry = (
+        resolve_presentation_for_scheme(scheme)
+        if normalize_presentation_language(language) == "en"
+        else resolve_presentation_for_scheme(scheme, language)
+    ) if scheme is not None else None
     if entry is None:
         return {
             "display_name": None,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/localization/profile_value_localization.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_buttons.dart';
 import '../../core/widgets/app_states.dart';
 import '../../core/widgets/cards.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/citizen_provider.dart';
@@ -43,6 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Consumer3<AuthProvider, ProfileProvider, CitizenProvider>(
       builder: (context, authProvider, profileProvider, citizenProvider, _) {
+        final l10n = AppLocalizations.of(context)!;
         final baseProfile = profileProvider.profile ?? authProvider.currentUser;
         final profile = baseProfile != null &&
                 citizenProvider.profileDetails != null
@@ -61,15 +64,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('My Profile'),
+            title: Text(l10n.myProfile),
             automaticallyImplyLeading: widget.showBackButton,
           ),
           body: isLoading
-              ? const AppLoadingView(message: 'Loading your profile...')
+              ? AppLoadingView(message: l10n.loadingYourProfile)
               : profile == null
                   ? AppErrorView(
                       message: profileProvider.errorMessage ??
-                          'Could not load your profile.',
+                          l10n.couldNotLoadProfile,
                       onRetry: _loadAll,
                     )
                   : SingleChildScrollView(
@@ -113,6 +116,7 @@ class _IdentityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(22),
@@ -146,7 +150,12 @@ class _IdentityCard extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Last sign in: ${AppFormatters.displayDateTime(profile.lastLogin)}',
+              l10n.lastSignIn(
+                AppFormatters.displayDateTime(
+                  profile.lastLogin,
+                  fallback: l10n.notAvailable,
+                ),
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 18),
@@ -154,7 +163,7 @@ class _IdentityCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: PrimaryButton(
-                    label: 'Edit Profile',
+                    label: l10n.editProfile,
                     onPressed: () =>
                         Navigator.of(context).pushNamed(AppRoutes.editProfile),
                     icon: Icons.edit_rounded,
@@ -163,7 +172,7 @@ class _IdentityCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: SecondaryButton(
-                    label: 'Change Password',
+                    label: l10n.changePassword,
                     onPressed: () => Navigator.of(context)
                         .pushNamed(AppRoutes.changePassword),
                     icon: Icons.lock_outline,
@@ -187,6 +196,7 @@ class _DocumentDrivenCard extends StatelessWidget {
   @override
   Widget build(BuildContext ctx) {
     final cs = Theme.of(ctx).colorScheme;
+    final l10n = AppLocalizations.of(ctx)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -197,17 +207,19 @@ class _DocumentDrivenCard extends StatelessWidget {
               children: [
                 Icon(Icons.auto_awesome_rounded, color: cs.primary, size: 22),
                 const SizedBox(width: 8),
-                Text('Document-Driven Profile',
-                    style: Theme.of(ctx).textTheme.titleMedium),
+                Expanded(
+                  child: Text(
+                    l10n.documentDrivenProfile,
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Your income, community, land, and eligibility details are automatically extracted from your uploaded documents.',
-            ),
+            Text(l10n.documentDrivenProfileDescription),
             const SizedBox(height: 14),
             SecondaryButton(
-              label: 'Manage Documents',
+              label: l10n.manageDocuments,
               icon: Icons.folder_copy_outlined,
               onPressed: () =>
                   Navigator.of(ctx).pushNamed(AppRoutes.documents),
@@ -227,57 +239,72 @@ class _PersonalInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Personal Information',
+            Text(l10n.personalInformation,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 14),
             InfoCard(
-              label: 'Phone',
+              label: l10n.phone,
               value: profile.phone,
               icon: Icons.phone_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Gender',
-              value: AppFormatters.displayValue(profile.gender),
+              label: l10n.gender,
+              value: l10n.localizedGender(profile.gender) ??
+                  AppFormatters.displayValue(
+                    profile.gender,
+                    fallback: l10n.notAvailable,
+                  ),
               icon: Icons.wc_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Date of Birth',
-              value: AppFormatters.displayDate(profile.dateOfBirth),
+              label: l10n.dateOfBirth,
+              value: AppFormatters.displayDate(
+                profile.dateOfBirth,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.cake_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'District',
-              value: profile.district,
+              label: l10n.district,
+              value: l10n.localizedDistrict(profile.district) ??
+                  profile.district,
               icon: Icons.location_city_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'State',
-              value: profile.state,
+              label: l10n.state,
+              value: l10n.localizedState(profile.state) ?? profile.state,
               icon: Icons.flag_outlined,
             ),
             if (profile.village != null) ...[
               const SizedBox(height: 10),
               InfoCard(
-                label: 'Village',
-                value: AppFormatters.displayValue(profile.village),
+                label: l10n.village,
+                value: AppFormatters.displayValue(
+                  profile.village,
+                  fallback: l10n.notAvailable,
+                ),
                 icon: Icons.map_outlined,
               ),
             ],
             if (profile.pincode != null) ...[
               const SizedBox(height: 10),
               InfoCard(
-                label: 'Pincode',
-                value: AppFormatters.displayValue(profile.pincode),
+                label: l10n.pincode,
+                value: AppFormatters.displayValue(
+                  profile.pincode,
+                  fallback: l10n.notAvailable,
+                ),
                 icon: Icons.local_post_office_outlined,
               ),
             ],
@@ -296,56 +323,73 @@ class _ExtendedProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Extracted from Documents',
+            Text(l10n.extractedFromDocuments,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 14),
             InfoCard(
-              label: 'Father Name',
-              value: AppFormatters.displayValue(extendedProfile.fatherName),
+              label: l10n.fatherName,
+              value: AppFormatters.displayValue(
+                extendedProfile.fatherName,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.person_outline,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Mother Name',
-              value: AppFormatters.displayValue(extendedProfile.motherName),
+              label: l10n.motherName,
+              value: AppFormatters.displayValue(
+                extendedProfile.motherName,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.person_2_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Occupation',
-              value: AppFormatters.titleCase(extendedProfile.occupation),
+              label: l10n.occupation,
+              value: l10n.localizedOccupation(extendedProfile.occupation) ??
+                  AppFormatters.titleCase(
+                    extendedProfile.occupation,
+                    fallback: l10n.notAvailable,
+                  ),
               icon: Icons.work_outline,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Education',
-              value: AppFormatters.titleCase(extendedProfile.educationLevel),
+              label: l10n.educationLabel,
+              value: AppFormatters.titleCase(
+                extendedProfile.educationLevel,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.school_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Annual Income',
+              label: l10n.annualIncome,
               value: extendedProfile.annualIncome != null
                   ? AppFormatters.money(extendedProfile.annualIncome)
-                  : 'Not available',
+                  : l10n.notAvailable,
               icon: Icons.currency_rupee_rounded,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Community',
-              value: AppFormatters.displayValue(extendedProfile.community),
+              label: l10n.community,
+              value: AppFormatters.displayValue(
+                extendedProfile.community,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.groups_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Farmer',
-              value: extendedProfile.isFarmer ? 'Yes' : 'No',
+              label: l10n.farmer,
+              value: extendedProfile.isFarmer ? l10n.yes : l10n.no,
               icon: Icons.agriculture_outlined,
             ),
           ],
@@ -363,30 +407,36 @@ class _AccountStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Account Status',
+            Text(l10n.accountStatus,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 14),
             InfoCard(
-              label: 'Account',
-              value: profile.accountActive ? 'Active' : 'Inactive',
+              label: l10n.account,
+              value: profile.accountActive
+                  ? l10n.accountActive
+                  : l10n.accountInactive,
               icon: Icons.verified_user_outlined,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Preferred Language',
-              value: profile.preferredLanguage,
+              label: l10n.preferredLanguage,
+              value: l10n.localizedLanguageName(profile.preferredLanguage),
               icon: Icons.language_rounded,
             ),
             const SizedBox(height: 10),
             InfoCard(
-              label: 'Member Since',
-              value: AppFormatters.displayDate(profile.createdAt),
+              label: l10n.memberSince,
+              value: AppFormatters.displayDate(
+                profile.createdAt,
+                fallback: l10n.notAvailable,
+              ),
               icon: Icons.event_available_outlined,
             ),
           ],

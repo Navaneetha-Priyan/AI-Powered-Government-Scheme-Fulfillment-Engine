@@ -118,11 +118,61 @@ EvidenceMapping? evidenceMappingFor(String requirement) {
   final key = requirement.trim().toLowerCase();
   return kDocumentEvidenceMappings[key] ?? kProfileEvidenceMappings[key];
 }
-String humanizeEvidenceRequirement(String requirement) {
-  final mapping = evidenceMappingFor(requirement);
+String localizedEvidenceLabel(String label, String languageCode) {
+  if (languageCode != 'ta') return label;
+  final normalized = label.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+  const labels = <String, String>{
+    'anganwadi_registration': 'அங்கன்வாடி பதிவு',
+    'health_record': 'சுகாதார பதிவு',
+    'identity_proof': 'அடையாளச் சான்று',
+    'bank_account_proof': 'வங்கி கணக்குச் சான்று',
+    'pregnancy_medical_certificate': 'கர்ப்ப மருத்துவச் சான்றிதழ்',
+    'aadhaar_linked_account': 'ஆதார் இணைக்கப்பட்ட கணக்கு',
+  };
+  return labels[normalized] ?? label;
+}
+
+String humanizeEvidenceRequirement(String requirement, {String languageCode = 'en'}) {
+  final key = requirement.trim().toLowerCase();
+  final tamil = languageCode == 'ta';
+  final tamilLabels = <String, String>{
+    'anganwadi_registration': 'அங்கன்வாடி பதிவு',
+    'health_record': 'சுகாதார பதிவு',
+    'anganwadi registration': 'அங்கன்வாடி பதிவு',
+    'health record': 'சுகாதார பதிவு',
+    'identity_proof': 'அடையாளச் சான்று',
+    'address_proof': 'வதிவிடச் சான்று',
+    'bank_account': 'வங்கி கணக்குச் சான்று',
+    'bank_passbook': 'வங்கி கணக்குச் சான்று',
+    'land_record': 'நில ஆவணம்',
+    'land_ownership_proof': 'நில உரிமைச் சான்று',
+    'farmer_id': 'விவசாயி அடையாள அட்டை',
+    'farmer_registration': 'விவசாயி பதிவு அட்டை',
+    'community_certificate': 'சமூகச் சான்றிதழ்',
+    'caste_certificate': 'சமூகச் சான்றிதழ்',
+    'income_proof': 'வருமானச் சான்று',
+    'income_certificate': 'வருமானச் சான்றிதழ்',
+    'pregnancy_status': 'கர்ப்ப நிலை',
+    'pregnancy_medical_certificate': 'கர்ப்ப மருத்துவச் சான்றிதழ்',
+    'aadhaar_linked_account': 'ஆதார் இணைக்கப்பட்ட கணக்கு',
+    'age': 'வயது',
+    'gender': 'பாலினம்',
+    'income': 'வருமானம்',
+    'land_area': 'நிலப்பரப்பு',
+    'occupation': 'தொழில்',
+    'state': 'மாநிலம்',
+    'district': 'மாவட்டம்',
+    'caste': 'சமூகப் பிரிவு',
+  };
+  if (tamil) {
+    final lookupKey = key.replaceAll(' ', '_');
+    if (tamilLabels.containsKey(lookupKey)) return tamilLabels[lookupKey]!;
+    if (tamilLabels.containsKey(key)) return tamilLabels[key]!;
+  }
+  final mapping = evidenceMappingFor(key);
   if (mapping != null) return mapping.label;
   final text = requirement.replaceAll('_', ' ').trim();
-  if (text.isEmpty) return 'Requirement';
+  if (text.isEmpty) return tamil ? 'தேவையான தகவல்' : 'Requirement';
   return text.split(' ').map((w) => w.isEmpty ? w :
       '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
 }
@@ -135,6 +185,8 @@ class EvidenceChecklistEntry {
   final EvidenceStatus status; final List<String> documentTypes;
   final String? matchedDocumentType; final String? profileField;
   final String? profilePrompt; final String? note;
+  String localizedLabel(String languageCode) =>
+      localizedEvidenceLabel(label, languageCode);
   factory EvidenceChecklistEntry.fromJson(Map<String, dynamic> json) {
     EvidenceKind kind;
     switch (json['kind']?.toString()) {

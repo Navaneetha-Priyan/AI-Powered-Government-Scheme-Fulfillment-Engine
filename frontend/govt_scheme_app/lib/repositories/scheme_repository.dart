@@ -6,6 +6,12 @@ class SchemeRepository {
   SchemeRepository(ApiService? apiService) : _apiService = apiService;
 
   final ApiService? _apiService;
+  String _languageCode = 'en';
+
+  void setLanguageCode(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase();
+    _languageCode = normalized == 'ta' ? 'ta' : 'en';
+  }
 
   Future<SchemeListResponse> listSchemes({
     int skip = 0,
@@ -23,6 +29,7 @@ class SchemeRepository {
         if (category != null && category.isNotEmpty) 'category': category,
         if (status != null && status.isNotEmpty) 'status': status,
         if (query != null && query.isNotEmpty) 'query': query,
+        'lang': _languageCode,
       },
     );
     return SchemeListResponse.fromJson(response as Map<String, dynamic>);
@@ -62,6 +69,9 @@ class SchemeRepository {
     assert(_apiService != null, 'Use the real repository in app runtime');
     final response = await _apiService!.get(
       '${ApiConstants.schemes}/$schemeId',
+      queryParameters: {
+        if (_languageCode.isNotEmpty) 'lang': _languageCode,
+      },
     );
     final payload = response is Map<String, dynamic>
         ? response

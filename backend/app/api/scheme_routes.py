@@ -62,11 +62,11 @@ def _process_document_background(document_id: str, db: Session) -> None:
         background_db.close()
 
 
-def _add_presentation(data: dict, scheme) -> dict:
+def _add_presentation(data: dict, scheme, language: str | None = None) -> dict:
     """Add validated citizen-facing metadata to a scheme payload."""
     if isinstance(scheme, dict):
         scheme = SimpleNamespace(**scheme)
-    presentation = presentation_for_scheme(scheme)
+    presentation = presentation_for_scheme(scheme, language)
     display_name = presentation.get("display_name")
     if display_name:
         data["display_name"] = display_name
@@ -118,6 +118,7 @@ async def list_schemes(
     category: str | None = None,
     status: str | None = None,
     query: str | None = None,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -126,7 +127,7 @@ async def list_schemes(
         success=True,
         message="Schemes retrieved successfully",
         data={
-            "items": [_add_presentation(_serialize_model(item), item) for item in items],
+            "items": [_add_presentation(_serialize_model(item), item, lang) for item in items],
             "skip": skip,
             "limit": limit,
             "total": total,
@@ -137,12 +138,13 @@ async def list_schemes(
 @router.get("/schemes/{scheme_id}", response_model=SuccessResponse)
 async def get_scheme(
     scheme_id: str,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
         scheme = GovernmentSchemeService(db).get_scheme(scheme_id)
-        data = _add_presentation(_serialize_model(scheme), scheme)
+        data = _add_presentation(_serialize_model(scheme), scheme, lang)
         return SuccessResponse(success=True, message="Scheme retrieved successfully", data=data)
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc

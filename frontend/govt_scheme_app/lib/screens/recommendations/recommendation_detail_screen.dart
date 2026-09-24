@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/generated/app_localizations_en.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/presentation/eligibility_presenter.dart';
 import '../../core/utils/evidence_mapping.dart';
@@ -56,18 +58,19 @@ class _RecommendationDetailScreenState
   Widget build(BuildContext context) {
     return Consumer<RecommendationProvider>(
       builder: (context, provider, _) {
+final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
         final match =
             provider.recommendationFor(widget.recommendationId) ??
             widget.initialMatch;
 
         if (match == null) {
           if (provider.isLoadingRecommendation(widget.recommendationId)) {
-            return const Scaffold(
-              body: AppLoadingView(message: 'Loading recommendation...'),
+            return Scaffold(
+              body: AppLoadingView(message: l10n.loadingRecommendation),
             );
           }
           return Scaffold(
-            appBar: AppBar(title: const Text('Recommendation')),
+            appBar: AppBar(title: Text(l10n.recommendationDetail)),
             body: AppErrorView(
               message: provider.errorMessage ?? AppStrings.somethingWrong,
               onRetry: _load,
@@ -83,7 +86,7 @@ class _RecommendationDetailScreenState
         );
 
         return Scaffold(
-          appBar: AppBar(title: Text('Recommendation')),
+          appBar: AppBar(title: Text(l10n.recommendationDetail)),
           body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -136,7 +139,7 @@ class _RecommendationDetailScreenState
                                 Icons.task_alt_rounded,
                                 size: 18,
                               ),
-                              label: const Text('Application ready'),
+                              label: Text(l10n.applicationReady),
                             ),
                         ],
                       ),
@@ -276,15 +279,15 @@ class _RecommendationDetailScreenState
               // is NEVER shown to citizens.
               const SizedBox(height: 12),
               _DetailSection(
-                title: 'Next steps',
+                title: l10n.nextSteps,
                 icon: Icons.rocket_launch_outlined,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       match.applicationReady
-                          ? 'Your profile is ready. You can apply for this scheme.'
-                          : 'Complete your profile and add the missing documents to improve eligibility.',
+                          ? l10n.profileReadyForScheme
+                          : l10n.completeProfileForScheme,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                     const SizedBox(height: 12),
@@ -296,7 +299,7 @@ class _RecommendationDetailScreenState
                         ),
                       ),
                       icon: const Icon(Icons.article_outlined),
-                      label: const Text('View scheme details'),
+                      label: Text(l10n.viewSchemeDetails),
                     ),
                   ],
                 ),
@@ -315,6 +318,7 @@ class _EvidenceChecklistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     final items = match.evidenceItems;
     if (items.isEmpty) return const SizedBox.shrink();
     final available = items.where((e) => e.status.isHeld).toList();
@@ -332,14 +336,14 @@ class _EvidenceChecklistCard extends StatelessWidget {
         .where((e) => e.status == EvidenceStatus.manual)
         .toList();
     return _DetailSection(
-      title: 'Documents & evidence',
+      title: l10n.documentsAndEvidence,
       icon: Icons.folder_copy_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (available.isNotEmpty) ...[
-            _SectionLabel('Documents'),
+            _SectionLabel(l10n.documents),
             for (final entry in available)
               _ChecklistRow(
                 icon: Icons.check_circle_rounded,
@@ -349,14 +353,14 @@ class _EvidenceChecklistCard extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (neededDocs.isNotEmpty) ...[
-            _SectionLabel('Still needed'),
+            _SectionLabel(l10n.stillNeeded),
             for (final entry in neededDocs)
               _ChecklistRow(
                 icon: Icons.upload_rounded,
                 iconColor: Theme.of(context).colorScheme.primary,
                 label: entry.label,
                 note: entry.note,
-                actionLabel: 'Upload document',
+                actionLabel: l10n.uploadDocument,
                 actionRoute: AppRoutes.documents,
               ),
             const SizedBox(height: 8),

@@ -165,6 +165,25 @@ class ApiService {
     );
   }
 
+  Future<dynamic> postWithQuery(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Duration? receiveTimeout,
+  }) async {
+    return _executeWithFallback(
+      () => _dio.post(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: receiveTimeout == null
+            ? null
+            : Options(receiveTimeout: receiveTimeout),
+      ),
+      path,
+    );
+  }
+
   Future<dynamic> post(
     String path, {
     Object? data,

@@ -86,7 +86,11 @@ extension EligibilityStatusX on EligibilityStatus {
 /// Converts a raw eligibility check into a citizen-facing presentation.
 @immutable
 class EligibilityPresentationPresenter {
-  const EligibilityPresentationPresenter();
+  const EligibilityPresentationPresenter({this.languageCode = 'en'});
+
+  final String languageCode;
+
+  bool get _tamil => languageCode == 'ta';
 
   EligibilityPresentation present(EligibilityCheck check) {
     // -- 1. Classify conditions by their structured result ----------------
@@ -168,7 +172,8 @@ class EligibilityPresentationPresenter {
       // required-document list, as before.
       for (final doc in check.requiredDocuments) {
         if (missingDocs.length >= _maxMissingBullets) break;
-        final label = humanizeEvidenceRequirement(doc.trim().toLowerCase());
+        final label = humanizeEvidenceRequirement(doc.trim().toLowerCase(),
+            languageCode: languageCode);
         _addUnique(missingDocs, 'You still need to provide $label.');
       }
     }
@@ -305,7 +310,9 @@ class EligibilityPresentationPresenter {
     if (note != null) return note;
     final label = _conditionLabel(rule);
     if (label.isEmpty) return '';
-    return "Your $label matches this scheme's requirement.";
+    return _tamil
+        ? 'உங்கள் $label இந்தத் திட்டத்தின் தேவைக்கு பொருந்துகிறது.'
+        : "Your $label matches this scheme's requirement.";
   }
 
   String _missingDocumentSentence(EligibilityRuleResult rule) {
@@ -313,7 +320,9 @@ class EligibilityPresentationPresenter {
     if (note != null && note.toLowerCase().contains('need')) return note;
     final label = _documentLabel(rule);
     if (label.isEmpty) return '';
-    return 'You still need to provide $label.';
+    return _tamil
+        ? 'நீங்கள் இன்னும் $label வழங்க வேண்டும்.'
+        : 'You still need to provide $label.';
   }
 
   String _missingInfoSentence(EligibilityRuleResult rule) {
@@ -321,7 +330,9 @@ class EligibilityPresentationPresenter {
     if (note != null) return note;
     final label = _conditionLabel(rule);
     if (label.isEmpty) return '';
-    return 'We need to know $label before we can confirm your eligibility.';
+    return _tamil
+        ? 'உங்கள் தகுதியை உறுதிப்படுத்துவதற்கு முன் $label தெரிந்துகொள்ள வேண்டும்.'
+        : 'We need to know $label before we can confirm your eligibility.';
   }
 
   /// Curated note from the catalogue evaluator, when it is citizen-safe.
@@ -334,7 +345,8 @@ class EligibilityPresentationPresenter {
   }
 
   String _conditionLabel(EligibilityRuleResult rule) {
-    final mapped = humanizeEvidenceRequirement(rule.evidenceKey);
+    final mapped = humanizeEvidenceRequirement(rule.evidenceKey,
+        languageCode: languageCode);
     if (!mapped.toLowerCase().contains('requirement')) return mapped;
     final label = (rule.description ?? rule.condition).trim();
     return label.replaceAll('_', ' ');

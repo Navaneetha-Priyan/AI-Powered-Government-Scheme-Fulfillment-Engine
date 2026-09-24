@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/document_types.dart';
 import '../../core/widgets/app_buttons.dart';
 import '../../core/widgets/app_states.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/document_intelligence.dart';
 import '../../providers/document_intelligence_provider.dart';
 import '../../routes/app_routes.dart';
@@ -14,14 +15,8 @@ import '../../routes/app_routes.dart';
 // ─── Document type descriptor ──────────────────────────────────────────────────
 
 class _DocType {
-  const _DocType(
-    this.id,
-    this.name,
-    this.description,
-    this.icon,
-    this.required,
-  );
-  final String id, name, description;
+  const _DocType(this.id, this.icon, this.required);
+  final String id;
   final IconData icon;
   final bool required;
 }
@@ -29,86 +24,101 @@ class _DocType {
 // ─── Category grouping ─────────────────────────────────────────────────────────
 
 class _Category {
-  const _Category(this.label, this.icon, this.types);
-  final String label;
+  const _Category(this.labelKey, this.icon, this.types);
+  final String labelKey;
   final IconData icon;
   final List<_DocType> types;
 }
 
+/// Maps this screen's technical document ids / category keys to the
+/// localized labels shown to the user.
+extension _DocumentsLocalization on AppLocalizations {
+  String documentName(String id) => switch (id) {
+    DocumentTypes.aadhaar => aadhaarCard,
+    DocumentTypes.smartRation => smartRationCard,
+    DocumentTypes.incomeCertificate => incomeCertificate,
+    DocumentTypes.communityCertificate => communityCertificate,
+    DocumentTypes.landRecord => landRecord,
+    DocumentTypes.farmerDocument => farmerId,
+    DocumentTypes.disabilityCertificate => disabilityCertificate,
+    DocumentTypes.bankPassbook => bankPassbook,
+    DocumentTypes.educationCertificate => educationCertificate,
+    _ => id,
+  };
+
+  String documentDescription(String id) => switch (id) {
+    DocumentTypes.aadhaar => aadhaarCardDescription,
+    DocumentTypes.smartRation => smartRationCardDescription,
+    DocumentTypes.incomeCertificate => incomeCertificateDescription,
+    DocumentTypes.communityCertificate => communityCertificateDescription,
+    DocumentTypes.landRecord => landRecordDescription,
+    DocumentTypes.farmerDocument => farmerIdDescription,
+    DocumentTypes.disabilityCertificate => disabilityCertificateDescription,
+    DocumentTypes.bankPassbook => bankPassbookDescription,
+    DocumentTypes.educationCertificate => educationCertificateDescription,
+    _ => '',
+  };
+
+  String categoryLabel(String key) => switch (key) {
+    'identity' => identity,
+    'financial' => financial,
+    'social' => social,
+    'agriculture' => agriculture,
+    'special_category' => specialCategory,
+    'banking' => banking,
+    'education' => education,
+    _ => key,
+  };
+}
+
 final _categories = [
-  _Category('IDENTITY', Icons.badge_outlined, [
-    const _DocType(
-      DocumentTypes.aadhaar,
-      'Aadhaar Card',
-      'Verify your identity and basic details',
-      Icons.badge_outlined,
-      true,
-    ),
+  _Category('identity', Icons.badge_outlined, [
+    const _DocType(DocumentTypes.aadhaar, Icons.badge_outlined, true),
     const _DocType(
       DocumentTypes.smartRation,
-      'Smart Ration Card',
-      'Household and family information',
       Icons.receipt_long_outlined,
       false,
     ),
   ]),
-  _Category('FINANCIAL', Icons.currency_rupee_rounded, [
+  _Category('financial', Icons.currency_rupee_rounded, [
     const _DocType(
       DocumentTypes.incomeCertificate,
-      'Income Certificate',
-      'Used to determine income-based eligibility',
       Icons.currency_rupee_rounded,
       false,
     ),
   ]),
-  _Category('SOCIAL', Icons.groups_outlined, [
+  _Category('social', Icons.groups_outlined, [
     const _DocType(
       DocumentTypes.communityCertificate,
-      'Community Certificate',
-      'Used for community-specific schemes',
       Icons.groups_outlined,
       false,
     ),
   ]),
-  _Category('AGRICULTURE', Icons.landscape_outlined, [
-    const _DocType(
-      DocumentTypes.landRecord,
-      'Land Record',
-      'Used for farmer and agricultural schemes',
-      Icons.landscape_outlined,
-      false,
-    ),
+  _Category('agriculture', Icons.landscape_outlined, [
+    const _DocType(DocumentTypes.landRecord, Icons.landscape_outlined, false),
     const _DocType(
       DocumentTypes.farmerDocument,
-      'Farmer ID',
-      'Used for agricultural benefits',
       Icons.agriculture_outlined,
       false,
     ),
   ]),
-  _Category('SPECIAL CATEGORY', Icons.accessible_forward_outlined, [
+  _Category('special_category', Icons.accessible_forward_outlined, [
     const _DocType(
       DocumentTypes.disabilityCertificate,
-      'Disability Certificate',
-      'For applicable support schemes',
       Icons.accessible_forward_outlined,
       false,
     ),
   ]),
-  _Category('BANKING', Icons.account_balance_outlined, [
+  _Category('banking', Icons.account_balance_outlined, [
     const _DocType(
       DocumentTypes.bankPassbook,
-      'Bank Passbook',
-      'Saved with masked account details',
       Icons.account_balance_outlined,
       false,
     ),
   ]),
-  _Category('EDUCATION', Icons.school_outlined, [
+  _Category('education', Icons.school_outlined, [
     const _DocType(
       DocumentTypes.educationCertificate,
-      'Education Certificate',
-      'For education and employment schemes',
       Icons.school_outlined,
       false,
     ),
@@ -138,6 +148,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   Future<void> _pick(_DocType type) async {
     final provider = context.read<DocumentIntelligenceProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    final typeName = l10n.documentName(type.id);
 
     // Step 1: choose source
     final source = await showModalBottomSheet<_PickSource>(
@@ -146,7 +158,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) => _PickSourceSheet(typeName: type.name),
+      builder: (ctx) => _PickSourceSheet(typeName: typeName),
     );
     if (source == null || !mounted) return;
 
@@ -188,7 +200,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => _UploadPreviewSheet(
-        typeName: type.name,
+        typeName: typeName,
         fileName: fileName ?? path!.split(Platform.pathSeparator).last,
         fileSize: sizeLabel,
         icon: type.icon,
@@ -204,7 +216,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${type.name} uploaded successfully.'),
+            content: Text(l10n.documentUploaded(typeName)),
             backgroundColor: const Color(0xFF16803C),
           ),
         );
@@ -212,11 +224,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Upload failed. Check your connection and try again.',
-            ),
-          ),
+          SnackBar(content: Text(l10n.uploadFailed)),
         );
       }
     }
@@ -229,13 +237,18 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         final docs = p.documents;
         final uploaded = docs?.length ?? 0;
         final total = _allTypes.length;
+        final l10n = AppLocalizations.of(context)!;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Build My Profile')),
+          appBar: AppBar(
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(l10n.buildMyProfile),
+            ),
+          ),
           body: docs == null && p.loading
-              ? const AppLoadingView(
-                  message: 'Getting your document checklist...',
-                )
+              ? AppLoadingView(message: l10n.gettingDocumentChecklist)
               : RefreshIndicator(
                   onRefresh: p.load,
                   child: CustomScrollView(
@@ -260,7 +273,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                           child: PrimaryButton(
-                            label: 'Process Documents & Build My Profile',
+                            label: l10n.processDocumentsBuildProfile,
                             icon: Icons.auto_awesome_rounded,
                             isLoading: p.processing,
                             onPressed: docs == null || docs.isEmpty
@@ -288,11 +301,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                             ),
                           ),
                         ),
-                      const SliverToBoxAdapter(
+                      SliverToBoxAdapter(
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                           child: Text(
-                            'Your documents are used only to build your profile and find relevant government schemes.',
+                            l10n.documentsPrivacyDescription,
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -327,13 +340,11 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Upload once. We do the paperwork.',
+            AppLocalizations.of(context)!.uploadOnce,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Add the documents you have. You can safely complete the rest later.',
-          ),
+          Text(AppLocalizations.of(context)!.addDocumentsDescription),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -390,11 +401,15 @@ class _CategorySection extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(width: 6),
-              Text(
-                category.label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  letterSpacing: 1.2,
+              Flexible(
+                child: Text(
+                  AppLocalizations.of(context)!.categoryLabel(
+                    category.labelKey,
+                  ),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
             ],
@@ -435,8 +450,13 @@ class _DocumentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final isUploading = progress != null;
-    final (statusLabel, statusColor, statusIcon) = _statusInfo(document, cs);
+    final (statusLabel, statusColor, statusIcon) = _statusInfo(
+      document,
+      cs,
+      l10n,
+    );
 
     return Card(
       child: Padding(
@@ -462,7 +482,7 @@ class _DocumentCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          type.name,
+                          l10n.documentName(type.id),
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
@@ -477,7 +497,7 @@ class _DocumentCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Required',
+                            l10n.required,
                             style: TextStyle(
                               fontSize: 11,
                               color: cs.error,
@@ -489,7 +509,7 @@ class _DocumentCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    document?.fileName ?? type.description,
+                    document?.fileName ?? l10n.documentDescription(type.id),
                     style: Theme.of(context).textTheme.bodySmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -505,7 +525,7 @@ class _DocumentCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Uploading...',
+                          l10n.uploading,
                           style: TextStyle(
                             fontSize: 12,
                             color: cs.primary,
@@ -531,7 +551,7 @@ class _DocumentCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              '${document!.extractedFieldCount} fields found',
+                              l10n.fieldsFound(document!.extractedFieldCount),
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 12, color: cs.outline),
                             ),
@@ -555,7 +575,9 @@ class _DocumentCard extends StatelessWidget {
                   ),
                 ),
                 onPressed: isUploading ? null : onUpload,
-                child: Text(document == null ? 'Upload' : 'Replace'),
+                child: Text(
+                  document == null ? l10n.upload : l10n.replace,
+                ),
               ),
             ),
           ],
@@ -564,35 +586,43 @@ class _DocumentCard extends StatelessWidget {
     );
   }
 
-  (String, Color, IconData) _statusInfo(CitizenDocument? doc, ColorScheme cs) {
+  (String, Color, IconData) _statusInfo(
+    CitizenDocument? doc,
+    ColorScheme cs,
+    AppLocalizations l10n,
+  ) {
     if (doc == null) {
       return type.required
-          ? ('Required', cs.error, Icons.error_outline)
-          : ('Optional', cs.outline, Icons.upload_file_outlined);
+          ? (l10n.required, cs.error, Icons.error_outline)
+          : (l10n.optional, cs.outline, Icons.upload_file_outlined);
     }
     return switch (doc.uploadStatus) {
       'verified' => (
-        'Verified',
+        l10n.statVerified,
         const Color(0xFF16803C),
         Icons.verified_rounded,
       ),
       'processed' => (
-        'Processed',
+        l10n.processed,
         const Color(0xFF0D47A1),
         Icons.check_circle_outline,
       ),
       'processing' => (
-        'Processing',
+        l10n.processing,
         const Color(0xFF9A6B00),
         Icons.hourglass_top_rounded,
       ),
       'needs_review' => (
-        'Needs Review',
+        l10n.needsReview,
         const Color(0xFF9A6B00),
         Icons.rate_review_outlined,
       ),
-      'failed' => ('Failed', cs.error, Icons.error_outline),
-      _ => ('Uploaded', const Color(0xFF0D47A1), Icons.cloud_done_outlined),
+      'failed' => (l10n.failed, cs.error, Icons.error_outline),
+      _ => (
+        l10n.uploaded,
+        const Color(0xFF0D47A1),
+        Icons.cloud_done_outlined,
+      ),
     };
   }
 }
@@ -607,6 +637,7 @@ class _PickSourceSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -620,39 +651,39 @@ class _PickSourceSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Upload $typeName',
+              l10n.uploadDocumentTitle(typeName),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              'Choose how you want to add this document.',
+              l10n.chooseUploadSourceDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 20),
             _SourceTile(
               icon: Icons.camera_alt_outlined,
-              label: 'Take Photo',
-              subtitle: 'Use your camera to capture this document',
+              label: l10n.takePhoto,
+              subtitle: l10n.takePhotoDescription,
               onTap: () => Navigator.pop(context, _PickSource.camera),
             ),
             const SizedBox(height: 10),
             _SourceTile(
               icon: Icons.photo_library_outlined,
-              label: 'Choose from Gallery',
-              subtitle: 'Select a photo from your phone',
+              label: l10n.chooseFromGallery,
+              subtitle: l10n.chooseFromGalleryDescription,
               onTap: () => Navigator.pop(context, _PickSource.gallery),
             ),
             const SizedBox(height: 10),
             _SourceTile(
               icon: Icons.insert_drive_file_outlined,
-              label: 'Choose Document',
-              subtitle: 'PDF, JPG, JPEG, or PNG file',
+              label: l10n.chooseDocument,
+              subtitle: l10n.chooseDocumentDescription,
               onTap: () => Navigator.pop(context, _PickSource.file),
             ),
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
           ],
         ),
@@ -729,6 +760,7 @@ class _UploadPreviewSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -762,7 +794,7 @@ class _UploadPreviewSheet extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        'Ready to upload',
+                        l10n.readyToUpload,
                         style: TextStyle(color: color, fontSize: 13),
                       ),
                     ],
@@ -782,24 +814,24 @@ class _UploadPreviewSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _InfoRow(label: 'File', value: fileName),
+                  _InfoRow(label: l10n.file, value: fileName),
                   const SizedBox(height: 6),
-                  _InfoRow(label: 'Size', value: fileSize),
+                  _InfoRow(label: l10n.size, value: fileSize),
                   const SizedBox(height: 6),
-                  _InfoRow(label: 'Type', value: typeName),
+                  _InfoRow(label: l10n.type, value: typeName),
                 ],
               ),
             ),
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Upload Now',
+              label: l10n.uploadNow,
               icon: Icons.upload_rounded,
               onPressed: () => Navigator.pop(context, true),
             ),
             const SizedBox(height: 10),
             OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
           ],
         ),

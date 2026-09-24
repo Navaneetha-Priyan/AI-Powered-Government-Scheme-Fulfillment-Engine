@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:govt_scheme_app/core/utils/presentation_text.dart';
+import 'package:govt_scheme_app/l10n/generated/app_localizations.dart';
 import 'package:govt_scheme_app/models/eligibility.dart';
 import 'package:govt_scheme_app/models/government_scheme.dart';
 import 'package:govt_scheme_app/models/recommendation.dart';
@@ -114,6 +115,11 @@ Widget _schemeScreen(GovernmentScheme scheme) {
       ),
     ],
     child: MaterialApp(
+      // Register the real localization delegates so AppLocalizations.of
+      // resolves. The default locale is English, which preserves every
+      // existing English-literal assertion in this file.
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: SchemeDetailScreen(schemeId: scheme.id),
     ),
   );

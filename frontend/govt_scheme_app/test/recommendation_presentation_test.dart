@@ -5,6 +5,8 @@ import 'package:govt_scheme_app/models/recommendation.dart';
 import 'package:govt_scheme_app/providers/recommendation_provider.dart';
 import 'package:govt_scheme_app/repositories/recommendation_repository.dart';
 import 'package:govt_scheme_app/screens/recommendations/recommendation_detail_screen.dart';
+import 'package:govt_scheme_app/l10n/generated/app_localizations_en.dart';
+import 'package:govt_scheme_app/l10n/generated/app_localizations_ta.dart';
 
 /// Fake repository so the detail screen can render without network access.
 class _FakeRepository extends RecommendationRepository {
@@ -95,6 +97,30 @@ void main() {
     expect(match.benefitBullets.first, contains('50%'));
   });
 
+  test('English and Tamil recommendation chrome accessors are explicit', () {
+    final en = AppLocalizationsEn();
+    final ta = AppLocalizationsTa();
+    expect(en.recommendationDetail, 'Recommendation');
+    expect(en.loadingRecommendation, 'Loading recommendation...');
+    expect(en.documentsAndEvidence, 'Documents & evidence');
+    expect(en.stillNeeded, 'Still needed');
+    expect(en.nextSteps, 'Next steps');
+    expect(en.viewSchemeDetails, 'View scheme details');
+    expect(en.uploadDocument, 'Upload document');
+    expect(en.recommendationHistoryTitle, 'Recommendation History');
+    expect(en.loadingRecommendationHistory, 'Loading history...');
+    expect(en.noRecommendationHistory, 'No recommendation history yet');
+    expect(ta.recommendationDetail, 'பரிந்துரை');
+    expect(ta.loadingRecommendation, 'பரிந்துரை ஏற்றப்படுகிறது...');
+    expect(ta.documentsAndEvidence, 'ஆவணங்கள் மற்றும் சான்றுகள்');
+    expect(ta.stillNeeded, 'இன்னும் தேவை');
+    expect(ta.nextSteps, 'அடுத்த படிகள்');
+    expect(ta.viewSchemeDetails, 'திட்ட விவரங்களைக் காண்க');
+    expect(ta.uploadDocument, 'ஆவணத்தைப் பதிவேற்றவும்');
+    expect(ta.recommendationHistoryTitle, 'பரிந்துரைகள் வரலாறு');
+    expect(ta.loadingRecommendationHistory, 'வரலாறு ஏற்றப்படுகிறது...');
+    expect(ta.noRecommendationHistory, 'இதுவரை பரிந்துரை வரலாறு இல்லை');
+  });
   testWidgets('detail screen shows About this scheme and What you get bullets',
       (tester) async {
     await tester.pumpWidget(

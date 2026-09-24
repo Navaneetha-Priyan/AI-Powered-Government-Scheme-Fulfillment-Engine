@@ -103,6 +103,40 @@ bool _isGarbledToken(String token) {
 
 /// Returns a citizen-safe version of [raw], or null when it is corrupted /
 /// extraction noise / longer than [max] (a raw PDF dump).
+String localizedAdministrativeValue(String? value, String languageCode) {
+  if (languageCode != 'ta') {
+    const englishCategoryValues = <String, String>{
+      'agriculture': 'Agriculture',
+      'food_nutrition': 'Food & Nutrition',
+      'women_child': 'Women & Child',
+      'energy_water': 'Energy & Water',
+      'financial_inclusion': 'Financial Inclusion',
+      'general_welfare': 'General Welfare',
+    };
+    final raw = value?.trim() ?? '';
+    return englishCategoryValues[raw.toLowerCase().replaceAll(' & ', '_').replaceAll(' ', '_')] ?? raw;
+  }
+  const tamilValues = <String, String>{
+    'Government of India': 'இந்திய அரசு',
+    'Government of Tamil Nadu': 'தமிழ்நாடு அரசு',
+    'Tamil Nadu': 'தமிழ்நாடு',
+    'All India': 'இந்தியா முழுவதும்',
+    'Women & Child': 'பெண்கள் மற்றும் குழந்தைகள்',
+    'Food & Nutrition': 'உணவு மற்றும் ஊட்டச்சத்து',
+    'Agriculture': 'வேளாண்மை',
+    'Transport': 'போக்குவரத்து',
+    'Housing': 'குடியிருப்பு',
+    'Education': 'கல்வி',
+    'Insurance': 'காப்பீட்டு',
+    'Energy & Water': 'ஆற்றல் மற்றும் நீர்',
+    'Financial Inclusion': 'நிதி உள்ளடக்கம்',
+    'Sanitation': 'சுக்குச்சுத்தம்',
+    'Livelihood': 'வாழ்வாதாரம்',
+    'General Welfare': 'பொதுநல அரசுதவம்',
+  };
+  return tamilValues[value?.trim() ?? ''] ?? value?.trim() ?? '';
+}
+
 String? cleanPresentationText(String? raw, {int max = _defaultMaxLength}) {
   final value = raw;
   if (value == null) return null;

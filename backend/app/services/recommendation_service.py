@@ -51,7 +51,10 @@ from app.schemas.recommendation import (
 from app.services.eligibility_catalog_service import get_catalogue_entry_for_scheme
 from app.services.eligibility_evaluator import EligibilityEvaluator, get_eligibility_evaluator
 from app.services.government_scheme_service import GovernmentSchemeService
-from app.services.scheme_presentation_service import presentation_for_scheme
+from app.services.scheme_presentation_service import (
+    normalize_presentation_language,
+    presentation_for_scheme,
+)
 
 logger = get_logger(__name__)
 
@@ -797,7 +800,12 @@ class EligibilityEngineService:
         self.ranking_service = RankingService()
         self.scheme_repo = GovernmentSchemeRepository(db)
         self.scheme_service = GovernmentSchemeService(db)
+        self._presentation_language = "en"
         self.eligibility_evaluator = get_eligibility_evaluator()
+
+    def set_presentation_language(self, language: str | None) -> None:
+        """Select presentation language without changing recommendation state."""
+        self._presentation_language = normalize_presentation_language(language)
 
     def generate_query(self, context: CitizenContext, category: str | None = None, state: str | None = None, query_override: str | None = None) -> str:
         if query_override:
@@ -1671,11 +1679,12 @@ class EligibilityEngineService:
             response.evidence_checklist = self._evidence_checklist_for_match(match)
         # Structured citizen presentation (curated, PDF-grounded). Additive:
         # the legacy sanitized description/benefits strings above are untouched.
-        self._apply_presentation(response, match.scheme_id)
+        self._apply_presentation(response, match.scheme_id, self._presentation_language)
         return response
 
     def _apply_presentation(
-        self, response: RecommendationMatchResponse, scheme_id: str
+        self, response: RecommendationMatchResponse, scheme_id: str,
+        language: str | None = None,
     ) -> None:
         """Populate display_name / short_description / benefits_list.
 
@@ -1684,7 +1693,7 @@ class EligibilityEngineService:
         """
         try:
             scheme = self.scheme_repo.get(scheme_id)
-            presentation = presentation_for_scheme(scheme)
+            presentation = presentation_for_scheme(scheme, normalize_presentation_language(language))
         except Exception as exc:  # pragma: no cover - presentation is non-critical
             logger.warning("Presentation metadata unavailable for %s: %s", scheme_id, exc)
             return

@@ -7,6 +7,18 @@ class RecommendationProvider extends ChangeNotifier {
   RecommendationProvider(this._repository);
 
   final RecommendationRepository _repository;
+  String _languageCode = 'en';
+
+  void setLanguageCode(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase() == 'ta' ? 'ta' : 'en';
+    if (normalized == _languageCode) return;
+    _languageCode = normalized;
+    _repository.setLanguageCode(_languageCode);
+    _summary = null;
+    _detailCache.clear();
+    if (hasListeners) notifyListeners();
+    if (hasLoaded) Future<void>.microtask(() => loadRecommendations());
+  }
 
   RecommendationSummary? _summary;
   final Map<String, RecommendationMatch> _detailCache = {};

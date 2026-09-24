@@ -33,11 +33,13 @@ def _build_service(db: Session) -> RecommendationService:
 async def generate_recommendations(
     payload: RecommendationGenerateRequest,
     background_tasks: BackgroundTasks,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
         service = _build_service(db)
+        service.set_presentation_language(lang)
         service.generate(
             citizen_id=current_user_id,
             limit=payload.limit,
@@ -56,11 +58,14 @@ async def generate_recommendations(
 
 @router.get("/recommendations", response_model=SuccessResponse)
 async def list_recommendations(
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        summary = _build_service(db).get_latest_recommendations(current_user_id)
+        service = _build_service(db)
+        service.set_presentation_language(lang)
+        summary = service.get_latest_recommendations(current_user_id)
         return SuccessResponse(success=True, message="Recommendations retrieved successfully", data=summary.model_dump(mode="json"))
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc
@@ -69,11 +74,14 @@ async def list_recommendations(
 @router.get("/recommendations/history", response_model=SuccessResponse)
 async def recommendation_history(
     limit: int = Query(20, ge=1, le=100),
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        history = _build_service(db).list_history(current_user_id, limit=limit)
+        service = _build_service(db)
+        service.set_presentation_language(lang)
+        history = service.list_history(current_user_id, limit=limit)
         return SuccessResponse(success=True, message="Recommendation history retrieved successfully", data=[item.model_dump(mode="json") for item in history])
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc
@@ -82,11 +90,14 @@ async def recommendation_history(
 @router.get("/recommendations/{recommendation_id}", response_model=SuccessResponse)
 async def get_recommendation(
     recommendation_id: str,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        recommendation = _build_service(db).get_recommendation(recommendation_id, current_user_id)
+        service = _build_service(db)
+        service.set_presentation_language(lang)
+        recommendation = service.get_recommendation(recommendation_id, current_user_id)
         return SuccessResponse(success=True, message="Recommendation retrieved successfully", data=recommendation.model_dump(mode="json"))
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc
@@ -96,11 +107,13 @@ async def get_recommendation(
 async def refresh_recommendations(
     payload: RecommendationGenerateRequest,
     background_tasks: BackgroundTasks,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
         service = _build_service(db)
+        service.set_presentation_language(lang)
         service.generate(
             citizen_id=current_user_id,
             limit=payload.limit,

@@ -7,6 +7,7 @@ import 'core/services/storage_service.dart';
 import 'core/services/voice_api_service.dart';
 import 'core/services/voice_recorder_service.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'providers/app_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/citizen_provider.dart';
@@ -66,21 +67,25 @@ Future<void> main() async {
         Provider.value(value: recommendationRepository),
         Provider.value(value: voiceApiService),
         ChangeNotifierProvider(create: (_) => VoiceRecorderService()),
-        ChangeNotifierProvider(create: (_) => AppProvider(authRepository)),
+        ChangeNotifierProvider(
+          create: (_) => AppProvider(authRepository, storageService: storageService),
+        ),
         ChangeNotifierProvider(
           create: (_) => DashboardProvider(dashboardRepository),
         ),
         ChangeNotifierProvider(
           create: (_) => EligibilityProvider(eligibilityRepository),
         ),
-        ChangeNotifierProxyProvider<
+        ChangeNotifierProxyProvider2<
+          AppProvider,
           EligibilityProvider,
           RecommendationProvider
         >(
           create: (_) => RecommendationProvider(recommendationRepository),
-          update: (_, eligibilityProvider, recommendationProvider) {
+          update: (_, appProvider, eligibilityProvider, recommendationProvider) {
             final provider =
                 recommendationProvider ?? RecommendationProvider(recommendationRepository);
+            provider.setLanguageCode(appProvider.locale.languageCode);
             eligibilityProvider.onInvalidateAll = provider.invalidateAll;
             return provider;
           },
@@ -125,7 +130,14 @@ Future<void> main() async {
             return provider;
           },
         ),
-        ChangeNotifierProvider(create: (_) => SchemeProvider(schemeRepository)),
+        ChangeNotifierProxyProvider<AppProvider, SchemeProvider>(
+          create: (_) => SchemeProvider(schemeRepository),
+          update: (_, appProvider, schemeProvider) {
+            final provider = schemeProvider ?? SchemeProvider(schemeRepository);
+            provider.setLanguageCode(appProvider.locale.languageCode);
+            return provider;
+          },
+        ),
         ChangeNotifierProvider(
           create: (_) => IndiaLocationProvider(indiaLocationRepository),
         ),
@@ -162,8 +174,10 @@ class GovtSchemeApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: appProvider.themeMode,
-          supportedLocales: const [Locale('en'), Locale('ta'), Locale('hi')],
+          locale: appProvider.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
+            AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,

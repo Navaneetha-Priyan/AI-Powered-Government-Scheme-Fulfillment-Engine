@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/localization/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/presentation/eligibility_presenter.dart';
 import '../../core/utils/evidence_mapping.dart';
 import '../../core/utils/formatters.dart';
@@ -15,17 +15,20 @@ import '../recommendations/widgets/citizen_rule_list.dart';
 
 /// Human-readable document labels from the centralized evidence mapping —
 /// raw snake_case requirement keys are never shown to citizens.
-List<String> checkHumanizedDocuments(EligibilityCheck check) {
+List<String> checkHumanizedDocuments(EligibilityCheck check, {String languageCode = 'en'}) {
   final labels = <String>[];
   for (final doc in check.requiredDocuments) {
     final label =
-        humanizeEvidenceRequirement(doc.trim().toLowerCase());
+        humanizeEvidenceRequirement(doc.trim().toLowerCase(),
+            languageCode: languageCode);
     if (label.isNotEmpty && !labels.contains(label)) labels.add(label);
   }
   return labels;
 }
 
-const String _aboutFallback = schemeAboutFallback;
+/// Resolves the localized "About this scheme" fallback shown when no curated
+/// content exists. Raw PDF extraction is still never used as a fallback.
+String _aboutFallback(AppLocalizations l10n) => l10n.schemeAboutFallback;
 
 class SchemeDetailScreen extends StatefulWidget {
   const SchemeDetailScreen({super.key, required this.schemeId});
@@ -60,8 +63,11 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
 
   /// "About this scheme": curated presentation text only. The legacy raw
   /// `description` column (PDF extraction) is NEVER used as a fallback.
-  String _aboutText(GovernmentScheme scheme) =>
-      scheme.cleanAbout ?? _aboutFallback;
+  String _aboutText(
+    GovernmentScheme scheme,
+    AppLocalizations l10n,
+  ) =>
+      scheme.cleanAbout ?? _aboutFallback(l10n);
 
   /// "What you get": validated curated benefit bullets. When none exist the
   /// section is omitted entirely — raw extraction is never displayed.
@@ -71,6 +77,7 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
   Widget build(BuildContext context) {
     return Consumer2<SchemeProvider, EligibilityProvider>(
       builder: (context, schemeProvider, eligibilityProvider, _) {
+        final l10n = AppLocalizations.of(context)!;
         if (_loadedEligibilityVersion != eligibilityProvider.cacheVersion &&
             !eligibilityProvider.isLoadingScheme(widget.schemeId)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -83,15 +90,17 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
         final selected = schemeProvider.schemeById(widget.schemeId);
         if (selected == null && schemeProvider.isLoading) {
           return const Scaffold(
-            body: AppLoadingView(message: 'Loading scheme details...'),
+            body: AppLoadingView(
+              messageKey: AppMessageKey.schemeDetailsLoading,
+            ),
           );
         }
 
         if (selected == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Scheme Details')),
+            appBar: AppBar(title: Text(l10n.schemeDetails)),
             body: AppErrorView(
-              message: schemeProvider.errorMessage ?? AppStrings.somethingWrong,
+              message: schemeProvider.errorMessage ?? '',
               onRetry: _load,
             ),
           );
@@ -106,8 +115,8 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
               // extraction (the legacy `description` column) is never used as a
               // fallback; the safe fallback text is shown instead.
               _InfoSection(
-                title: 'About this scheme',
-                body: _aboutText(selected),
+                title: l10n.aboutThisScheme,
+                body: _aboutText(selected, l10n),
               ),
               _EligibilitySection(
                 eligibility: eligibilityProvider.eligibilityFor(
@@ -119,17 +128,17 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
               ),
               if (selected.cleanWhoItIsFor != null)
                 _InfoSection(
-                  title: 'Who this is for',
+                  title: l10n.whoThisIsFor,
                   body: selected.cleanWhoItIsFor!,
                 ),
               if (selected.cleanEligibilitySummary != null)
                 _InfoSection(
-                  title: 'Eligibility criteria',
+                  title: l10n.eligibilityCriteria,
                   body: selected.cleanEligibilitySummary!,
                 ),
               if (selected.cleanDocuments.isNotEmpty)
                 _InfoSection(
-                  title: 'Documents you may need',
+                  title: l10n.documentsYouMayNeed,
                   body: selected.cleanDocuments.join('\n'),
                 ),
               // "What you get": only rendered when curated, validated benefit
@@ -137,33 +146,49 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
               // empty list omits the section entirely.
               if (_benefitsBullets(selected).isNotEmpty)
                 _InfoSection(
-                  title: 'What you get',
+                  title: l10n.whatYouGet,
                   body: _benefitsBullets(selected)
                       .map((benefit) => '• $benefit')
                       .join('\n'),
                 ),
               if (selected.cleanApplication.isNotEmpty)
                 _InfoSection(
-                  title: 'How to apply',
+                  title: l10n.howToApply,
                   body: selected.cleanApplication.join('\n'),
                 ),
-              _InfoSection(title: 'Department', body: selected.department),
               _InfoSection(
-                  title: 'State', body: selected.state ?? 'All India'),
+                title: l10n.department,
+                body: localizedAdministrativeValue(
+                  selected.department,
+                  Localizations.localeOf(context).languageCode,
+                ),
+              ),
               _InfoSection(
-                title: 'Last updated',
+                title: l10n.state,
+                body: localizedAdministrativeValue(
+                  selected.state,
+                  Localizations.localeOf(context).languageCode,
+                ).isEmpty
+                    ? l10n.allIndia
+                    : localizedAdministrativeValue(
+                        selected.state,
+                        Localizations.localeOf(context).languageCode,
+                      ),
+              ),
+              _InfoSection(
+                title: l10n.lastUpdated,
                 body: AppFormatters.displayDateTime(
                   selected.updatedAt ?? selected.createdAt,
                 ),
               ),
               if (selected.officialLink != null)
                 _InfoSection(
-                  title: 'Official link',
+                  title: l10n.officialLink,
                   body: selected.officialLink!,
                 ),
               if (selected.sourceDocument != null)
                 _InfoSection(
-                  title: 'Source document',
+                  title: l10n.sourceDocument,
                   body: selected.sourceDocument!,
                 ),
             ],
@@ -189,12 +214,15 @@ class _EligibilitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     if (isLoading && eligibility == null) {
-      return const Card(
-        margin: EdgeInsets.only(bottom: 12),
+      return Card(
+        margin: const EdgeInsets.only(bottom: 12),
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: AppLoadingView(message: 'Checking eligibility...'),
+          padding: const EdgeInsets.all(16),
+          child: AppLoadingView(
+            messageKey: AppMessageKey.genericLoading,
+          ),
         ),
       );
     }
@@ -205,7 +233,7 @@ class _EligibilitySection extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: AppErrorView(
-            message: AppStrings.friendlyError(errorMessage!),
+            message: errorMessage!,
             onRetry: onRefresh,
           ),
         ),
@@ -218,11 +246,10 @@ class _EligibilitySection extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: EmptyStateView(
-            message: 'Eligibility not checked yet',
-            subtitle:
-                'Refresh to evaluate this scheme with your current profile.',
+            message: l10n.eligibilityNotCheckedYet,
+            subtitle: l10n.refreshToEvaluate,
             icon: Icons.fact_check_outlined,
-            actionLabel: 'Check eligibility',
+            actionLabel: l10n.checkEligibility,
             onAction: onRefresh,
           ),
         ),
@@ -236,10 +263,10 @@ class _EligibilitySection extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: EmptyStateView(
-            message: 'No eligibility rules found',
-            subtitle: 'Refresh after updating your profile or documents.',
+            message: l10n.noEligibilityRulesFound,
+            subtitle: l10n.refreshAfterUpdatingProfile,
             icon: Icons.rule_folder_outlined,
-            actionLabel: 'Refresh eligibility',
+            actionLabel: l10n.refreshEligibility,
             onAction: onRefresh,
           ),
         ),
@@ -250,8 +277,10 @@ class _EligibilitySection extends StatelessWidget {
     // Citizen-facing presentation: raw percentages, rule internals
     // ("Expected: true / Current: true") and log-style reasoning are
     // replaced with structured, human-readable content.
-    final presentation =
-        const EligibilityPresentationPresenter().present(result);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final presentation = EligibilityPresentationPresenter(
+      languageCode: languageCode,
+    ).present(result);
     final statusColor = switch (presentation.status) {
       EligibilityStatus.eligible => const Color(0xFF16803C),
       EligibilityStatus.notEligible => colorScheme.error,
@@ -274,12 +303,13 @@ class _EligibilitySection extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Your eligibility',
+                    l10n.yourEligibility,
                     style: Theme.of(context).textTheme.titleLarge,
+                    softWrap: true,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Refresh eligibility',
+                  tooltip: l10n.refreshEligibility,
                   onPressed: isLoading ? null : onRefresh,
                   icon: const Icon(Icons.refresh_rounded),
                 ),
@@ -321,8 +351,9 @@ class _EligibilitySection extends StatelessWidget {
                   ),
                   label: Text(
                     result.applicationReady
-                        ? 'Application ready'
-                        : 'Action needed',
+                        ? l10n.applicationReady
+                        : l10n.actionNeeded,
+                    softWrap: true,
                   ),
                 ),
               ],
@@ -341,24 +372,26 @@ class _EligibilitySection extends StatelessWidget {
             // ("SMAM: Not Eligible | Matched: land_record, ... | 7%") and is
             // intentionally never rendered to citizens.
             CitizenRuleList(
-              title: 'Why this may be useful for you',
+              title: l10n.whyThisMayBeUseful,
               passed: presentation.whyYouMatch,
               missingDocuments: const [],
               missingInformation: const [],
-              emptyText:
-                  'Check back after updating your profile or documents.',
+              emptyText: l10n.checkBackAfterUpdating,
             ),
             CitizenRuleList(
-              title: 'What information is missing',
+              title: l10n.whatInformationIsMissing,
               passed: const [],
               missingDocuments: presentation.missingDocuments,
               missingInformation: presentation.missingInformation,
-              emptyText: 'Nothing missing — your profile covers this scheme.',
+              emptyText: l10n.nothingMissingProfileCovers,
             ),
             _TextList(
-              title: 'Documents you may need',
-              items: checkHumanizedDocuments(result),
-              emptyText: 'No documents are listed for this scheme.',
+              title: l10n.documentsYouMayNeed,
+              items: checkHumanizedDocuments(
+                result,
+                languageCode: Localizations.localeOf(context).languageCode,
+              ),
+              emptyText: l10n.noDocumentsListedForScheme,
             ),
           ],
         ),

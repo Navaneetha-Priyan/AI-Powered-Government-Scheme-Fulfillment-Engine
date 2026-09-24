@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/generated/app_localizations_en.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/presentation/eligibility_presenter.dart';
 import '../../core/utils/formatters.dart';
@@ -61,27 +63,28 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   Widget build(BuildContext context) {
     return Consumer<RecommendationProvider>(
       builder: (context, p, _) {
+        final l10n = AppLocalizations.of(context)!;
         final summary = p.summary;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Recommended Schemes'),
+            title: Text(l10n.recommendedSchemes),
             actions: [
               IconButton(
-                tooltip: 'History',
+                tooltip: l10n.recommendationHistory,
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const RecommendationHistoryScreen()),
                 ),
                 icon: const Icon(Icons.history_rounded),
               ),
               IconButton(
-                tooltip: 'Refresh',
+                tooltip: l10n.refresh,
                 onPressed: (p.isLoading || p.isRefreshing) ? null : _refresh,
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ],
           ),
           body: (p.isLoading || p.isRefreshing) && summary == null
-              ? const AppLoadingView(message: 'Finding the best schemes for you...')
+              ? AppLoadingView(message: l10n.findingBestSchemes)
               : summary == null && p.errorMessage != null
                   ? AppErrorView(
                       message: _displayError(p.errorMessage!),
@@ -91,20 +94,20 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                     )
                   : summary == null
                       ? EmptyStateView(
-                          message: 'No recommendations yet',
-                          subtitle: 'Generate AI-powered scheme recommendations based on your profile.',
+                          message: l10n.noRecommendationsYet,
+                          subtitle: l10n.generateRecommendationsDescription,
                           icon: Icons.auto_awesome_outlined,
-                          actionLabel: 'Generate Recommendations',
+                          actionLabel: l10n.generateRecommendations,
                           onAction: _generate,
                         )
                       : summary.recommendations.isEmpty
                           ? RefreshIndicator(
                               onRefresh: _refresh,
                               child: EmptyStateView(
-                                message: 'No eligible schemes found',
-                                subtitle: 'Upload more documents or update your profile and try again.',
+                                message: l10n.noEligibleSchemes,
+                                subtitle: l10n.uploadMoreDocuments,
                                 icon: Icons.search_off_rounded,
-                                actionLabel: 'Refresh',
+                                actionLabel: l10n.refresh,
                                 onAction: _refresh,
                               ),
                             )
@@ -147,6 +150,7 @@ class _SummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -155,7 +159,7 @@ class _SummaryHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Your Recommendations', style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(child: Text(l10n.yourRecommendations, style: Theme.of(context).textTheme.titleLarge)),
                 if (isRefreshing)
                   const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4)),
               ],
@@ -165,12 +169,12 @@ class _SummaryHeader extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _Chip(icon: Icons.check_circle_outline, label: '${summary.eligibleCount} eligible', color: const Color(0xFF16803C)),
+                _Chip(icon: Icons.check_circle_outline, label: l10n.eligibleCount(summary.eligibleCount), color: const Color(0xFF16803C)),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Generated ${AppFormatters.displayDateTime(summary.generatedAt)}',
+              l10n.generatedOn(AppFormatters.displayDateTime(summary.generatedAt)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -213,6 +217,7 @@ class _SchemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     final cs = Theme.of(context).colorScheme;
     final isEligible = match.isEligible;
     final eligColor = isEligible ? const Color(0xFF16803C) : const Color(0xFF9A6B00);
@@ -278,7 +283,7 @@ class _SchemeCard extends StatelessWidget {
                 const SizedBox(height: 4),
               ],
               if (match.cardMatchBullets.isNotEmpty) ...[
-                Text('Why this may be useful for you:',
+                Text(l10n.whyThisMayBeUseful,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 for (final bullet in match.cardMatchBullets)
@@ -289,7 +294,7 @@ class _SchemeCard extends StatelessWidget {
               // an empty list omits the section entirely.
               if (match.benefitBullets.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text('Benefits:',
+                Text(l10n.benefitsLabel,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 for (final bullet in match.benefitBullets.take(3))
@@ -297,7 +302,7 @@ class _SchemeCard extends StatelessWidget {
               ],
               if (match.cardMissingBullets.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text('More information needed:',
+                Text(l10n.moreInformationNeededLabel,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 for (final bullet in match.cardMissingBullets)
@@ -313,7 +318,7 @@ class _SchemeCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: const Text('View Scheme'),
+                  label: Text(l10n.viewScheme),
                 ),
               ),
             ],
