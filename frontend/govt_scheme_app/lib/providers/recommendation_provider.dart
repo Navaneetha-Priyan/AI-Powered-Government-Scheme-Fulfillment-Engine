@@ -7,6 +7,18 @@ class RecommendationProvider extends ChangeNotifier {
   RecommendationProvider(this._repository);
 
   final RecommendationRepository _repository;
+  String _languageCode = 'en';
+
+  void setLanguageCode(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase() == 'ta' ? 'ta' : 'en';
+    if (normalized == _languageCode) return;
+    _languageCode = normalized;
+    _repository.setLanguageCode(_languageCode);
+    _summary = null;
+    _detailCache.clear();
+    if (hasListeners) notifyListeners();
+    if (hasLoaded) Future<void>.microtask(() => loadRecommendations());
+  }
 
   RecommendationSummary? _summary;
   final Map<String, RecommendationMatch> _detailCache = {};
@@ -54,14 +66,19 @@ class RecommendationProvider extends ChangeNotifier {
     }
 
     final generation = _generation;
-    _isLoading = true;
+    final bool useRefreshPath = refresh && _summary != null;
+    if (useRefreshPath) {
+      _isRefreshing = true;
+    } else {
+      _isLoading = true;
+    }
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final summary = _summary == null
-          ? await _repository.generate()
-          : await _repository.refresh();
+      final summary = useRefreshPath
+          ? await _repository.refresh()
+          : await _repository.generate();
       if (generation != _generation) {
         return null;
       }
@@ -117,14 +134,16 @@ class RecommendationProvider extends ChangeNotifier {
   /// Loads a single recommendation detail, caching it and de-duplicating
   /// concurrent requests.
   Future<RecommendationMatch?> loadRecommendationDetail(
-    String recommendationId,
+    String recommendationId, {
+    bool forceRefresh = false,
+  }
   ) async {
     if (recommendationId.isEmpty) {
       return null;
     }
 
     final cached = _detailCache[recommendationId];
-    if (cached != null) {
+    if (!forceRefresh && cached != null) {
       return cached;
     }
 

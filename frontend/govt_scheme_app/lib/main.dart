@@ -7,7 +7,9 @@ import 'core/services/storage_service.dart';
 import 'core/services/voice_api_service.dart';
 import 'core/services/voice_recorder_service.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'providers/app_provider.dart';
+import 'providers/application_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/citizen_provider.dart';
 import 'providers/dashboard_provider.dart';
@@ -19,6 +21,7 @@ import 'providers/profile_provider.dart';
 import 'providers/recommendation_provider.dart';
 import 'providers/scheme_provider.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/application_repository.dart';
 import 'repositories/citizen_repository.dart';
 import 'repositories/dashboard_repository.dart';
 import 'repositories/digilocker_repository.dart';
@@ -48,6 +51,7 @@ Future<void> main() async {
   final eligibilityRepository = EligibilityRepository(apiService);
   final recommendationRepository = RecommendationRepository(apiService);
   final voiceApiService = VoiceApiService(apiService: apiService);
+  final applicationRepository = ApplicationRepository(apiService);
 
   runApp(
     MultiProvider(
@@ -65,23 +69,28 @@ Future<void> main() async {
         Provider.value(value: eligibilityRepository),
         Provider.value(value: recommendationRepository),
         Provider.value(value: voiceApiService),
+        Provider.value(value: applicationRepository),
+        ChangeNotifierProvider(create: (_) => ApplicationProvider(applicationRepository)),
         ChangeNotifierProvider(create: (_) => VoiceRecorderService()),
-        ChangeNotifierProvider(create: (_) => AppProvider(authRepository)),
+        ChangeNotifierProvider(
+          create: (_) => AppProvider(authRepository, storageService: storageService),
+        ),
         ChangeNotifierProvider(
           create: (_) => DashboardProvider(dashboardRepository),
         ),
         ChangeNotifierProvider(
           create: (_) => EligibilityProvider(eligibilityRepository),
         ),
-        ChangeNotifierProxyProvider<
+        ChangeNotifierProxyProvider2<
+          AppProvider,
           EligibilityProvider,
           RecommendationProvider
         >(
           create: (_) => RecommendationProvider(recommendationRepository),
-          update: (_, eligibilityProvider, recommendationProvider) {
+          update: (_, appProvider, eligibilityProvider, recommendationProvider) {
             final provider =
-                recommendationProvider ??
-                RecommendationProvider(recommendationRepository);
+                recommendationProvider ?? RecommendationProvider(recommendationRepository);
+            provider.setLanguageCode(appProvider.locale.languageCode);
             eligibilityProvider.onInvalidateAll = provider.invalidateAll;
             return provider;
           },
@@ -94,29 +103,48 @@ Future<void> main() async {
           create: (context) => DigiLockerProvider(digiLockerRepository)
             ..attachEligibilityProvider(context.read<EligibilityProvider>()),
         ),
-        ChangeNotifierProxyProvider<
-          RecommendationProvider,
+        ChangeNotifierProvider(
+          create: (_) =>
+              AuthProvider(authRepository, profileRepository, storageService),
+        ),
+        ChangeNotifierProxyProvider3<
+          AuthProvider,
+          EligibilityProvider,
+          CitizenProvider,
           DocumentIntelligenceProvider
         >(
           create: (_) =>
-              DocumentIntelligenceProvider(documentIntelligenceRepository),
-          update: (_, recommendations, documents) {
+              DocumentIntelligenceProvider(
+                documentIntelligenceRepository,
+                citizenRepository,
+              ),
+          update: (_, authProvider, eligibilityProvider, citizenProvider,
+              documents) {
             final provider =
-                documents ??
-                DocumentIntelligenceProvider(documentIntelligenceRepository);
+                documents ?? DocumentIntelligenceProvider(
+                  documentIntelligenceRepository,
+                  citizenRepository,
+                );
             provider.attachRecommendationInvalidator(
-              recommendations.invalidateAll,
+              eligibilityProvider.invalidateAll,
+            );
+            provider.attachProfileInvalidators(
+              onCitizenProfileInvalidate: citizenProvider.invalidateProfile,
+              onBaseProfileInvalidate: authProvider.invalidateProfile,
             );
             return provider;
           },
         ),
-        ChangeNotifierProvider(create: (_) => SchemeProvider(schemeRepository)),
-        ChangeNotifierProvider(
-          create: (_) => IndiaLocationProvider(indiaLocationRepository),
+        ChangeNotifierProxyProvider<AppProvider, SchemeProvider>(
+          create: (_) => SchemeProvider(schemeRepository),
+          update: (_, appProvider, schemeProvider) {
+            final provider = schemeProvider ?? SchemeProvider(schemeRepository);
+            provider.setLanguageCode(appProvider.locale.languageCode);
+            return provider;
+          },
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              AuthProvider(authRepository, profileRepository, storageService),
+          create: (_) => IndiaLocationProvider(indiaLocationRepository),
         ),
         ChangeNotifierProxyProvider2<
           AuthProvider,
@@ -151,8 +179,10 @@ class GovtSchemeApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: appProvider.themeMode,
-          supportedLocales: const [Locale('en'), Locale('ta'), Locale('hi')],
+          locale: appProvider.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
+            AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,

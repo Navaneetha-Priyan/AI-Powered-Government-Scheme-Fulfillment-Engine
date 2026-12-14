@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/generated/app_localizations_en.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_states.dart';
@@ -45,11 +47,12 @@ class _RecommendationHistoryScreenState
   Widget build(BuildContext context) {
     return Consumer<RecommendationProvider>(
       builder: (context, provider, _) {
+        final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
         final history = provider.history;
         return Scaffold(
-          appBar: AppBar(title: const Text('Recommendation History')),
+          appBar: AppBar(title: Text(l10n.recommendationHistoryTitle)),
           body: provider.isHistoryLoading && history.isEmpty
-              ? const AppLoadingView(message: 'Loading history...')
+              ? AppLoadingView(message: l10n.loadingRecommendationHistory)
               : history.isEmpty && provider.historyError != null
               ? AppErrorView(
                   message: AppStrings.friendlyError(provider.historyError!),
@@ -57,8 +60,8 @@ class _RecommendationHistoryScreenState
                 )
               : history.isEmpty
               ? EmptyStateView(
-                  message: 'No recommendation history yet',
-                  subtitle: 'Generate recommendations to see them here.',
+                  message: l10n.noRecommendationHistory,
+                  subtitle: l10n.generateRecommendationsHistoryHint,
                   icon: Icons.history_rounded,
                 )
               : RefreshIndicator(
@@ -89,6 +92,7 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -111,7 +115,11 @@ class _HistoryCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${entry.eligibleCount} eligible of ${entry.totalCandidates} candidates • ${entry.status}',
+              l10n.historyEligibilitySummary(
+               entry.eligibleCount,
+               entry.totalCandidates,
+               entry.status,
+             ),
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             if (entry.createdAt != null) ...[

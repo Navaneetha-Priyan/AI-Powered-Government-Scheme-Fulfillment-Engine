@@ -45,6 +45,22 @@ class SchemeProvider extends ChangeNotifier {
   static const int _pageSize = 20;
 
   final SchemeRepository _repository;
+  String _languageCode = 'en';
+
+  void setLanguageCode(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase();
+    if (normalized != 'ta' && normalized != 'en') return;
+    if (_languageCode == normalized) return;
+    _languageCode = normalized;
+    _repository.setLanguageCode(_languageCode);
+    // A locale change must not leave cached scheme cards/details in the old
+    // presentation language. Refetch only after a list has already loaded.
+    _schemeCache.clear();
+    if (_hasLoaded) {
+      Future<void>.microtask(() => loadSchemes(refresh: true));
+    }
+    notifyListeners();
+  }
 
   List<GovernmentScheme> _allSchemes = const [];
   List<GovernmentScheme> _visibleSchemes = const [];
@@ -238,7 +254,7 @@ class SchemeProvider extends ChangeNotifier {
   Future<GovernmentScheme?> loadSchemeDetail(String schemeId) async {
     selectScheme(schemeId);
     final cached = _schemeCache[schemeId];
-    if (cached != null && cached.hasDetailFields) {
+    if (cached != null && cached.hasCuratedDetailFields) {
       return cached;
     }
 

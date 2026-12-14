@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    APPLICATION_FORM_ADMIN_KEY: str = ""
 
     # CORS Configuration
     CORS_ORIGINS: List[str] = [
@@ -72,6 +73,7 @@ class Settings(BaseSettings):
     # File Upload Configuration (Future Module 7)
     MAX_UPLOAD_SIZE_MB: int = 10
     UPLOAD_DIR: str = "uploads"
+    APPLICATION_PDF_FONT_PATH: str = ""
     DOCUMENT_STORAGE_DIR: str = "storage/citizen_documents"
     TESSERACT_CMD: str = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
     SCHEME_STORAGE_DIR: str = "storage/schemes"

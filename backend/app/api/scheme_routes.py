@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from types import SimpleNamespace
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
@@ -22,6 +23,10 @@ from app.schemas.government_scheme import (
 from app.schemas.rag import RagQueryRequest, RagQueryResponse
 from app.services.government_scheme_service import GovernmentSchemeService
 from app.services.rag_response_service import get_rag_response_service
+from app.services.scheme_presentation_service import (
+    is_valid_presentation_text,
+    presentation_for_scheme,
+)
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api", tags=["Government Scheme Knowledge Base"])
@@ -57,6 +62,42 @@ def _process_document_background(document_id: str, db: Session) -> None:
         background_db.close()
 
 
+def _add_presentation(data: dict, scheme, language: str | None = None) -> dict:
+    """Add validated citizen-facing metadata to a scheme payload."""
+    if isinstance(scheme, dict):
+        scheme = SimpleNamespace(**scheme)
+    presentation = presentation_for_scheme(scheme, language)
+    display_name = presentation.get("display_name")
+    if display_name:
+        data["display_name"] = display_name
+    data["about"] = presentation.get("short_description")
+    data["benefits_list"] = presentation.get("benefits") or []
+    data["eligibility_summary_needs_review"] = bool(
+        presentation.get("eligibility_summary_needs_review")
+    )
+    data["who_it_is_for"] = presentation.get("who_it_is_for")
+    data["documents"] = presentation.get("documents") or []
+    data["application"] = presentation.get("application") or []
+    data["source_document"] = presentation.get("source_document")
+    curated_summary = presentation.get("eligibility_summary")
+    legacy_summary = data.get("eligibility_summary")
+    if curated_summary:
+        data["eligibility_summary"] = curated_summary
+    elif legacy_summary and not is_valid_presentation_text(legacy_summary):
+        data["eligibility_summary"] = None
+    for legacy_key in (
+        "description",
+        "benefits",
+        "eligibility_summary",
+        "required_documents",
+        "application_process",
+    ):
+        legacy_value = data.get(legacy_key)
+        if legacy_value and not is_valid_presentation_text(legacy_value):
+            data[legacy_key] = None
+    return data
+
+
 @router.post("/schemes", response_model=SuccessResponse, status_code=201)
 async def create(
     payload: SchemeCreateRequest,
@@ -77,6 +118,7 @@ async def list_schemes(
     category: str | None = None,
     status: str | None = None,
     query: str | None = None,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -85,7 +127,7 @@ async def list_schemes(
         success=True,
         message="Schemes retrieved successfully",
         data={
-            "items": [_serialize_model(item) for item in items],
+            "items": [_add_presentation(_serialize_model(item), item, lang) for item in items],
             "skip": skip,
             "limit": limit,
             "total": total,
@@ -96,12 +138,14 @@ async def list_schemes(
 @router.get("/schemes/{scheme_id}", response_model=SuccessResponse)
 async def get_scheme(
     scheme_id: str,
+    lang: str | None = None,
     current_user_id: str = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
         scheme = GovernmentSchemeService(db).get_scheme(scheme_id)
-        return SuccessResponse(success=True, message="Scheme retrieved successfully", data=_serialize_model(scheme))
+        data = _add_presentation(_serialize_model(scheme), scheme, lang)
+        return SuccessResponse(success=True, message="Scheme retrieved successfully", data=data)
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc
 
@@ -213,7 +257,11 @@ async def search(
     try:
         items = GovernmentSchemeService(db).semantic_search(payload.query, payload.limit, payload.category)
         response = SchemeSearchResponse(items=items, query=payload.query, limit=payload.limit, total=len(items))
-        return SuccessResponse(success=True, message="Semantic search completed successfully", data=response.model_dump(mode="json"))
+        data = response.model_dump(mode="json")
+        data["items"] = [
+            _add_presentation(item, item) for item in data["items"]
+        ]
+        return SuccessResponse(success=True, message="Semantic search completed successfully", data=data)
     except AppException as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.to_dict()) from exc
 

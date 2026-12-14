@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/localization/profile_value_localization.dart';
 import '../../core/widgets/app_states.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/citizen_models.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../routes/app_routes.dart';
@@ -41,22 +43,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Consumer<DashboardProvider>(
       builder: (context, provider, _) {
         final dashboard = provider.dashboard;
+        final l10n = AppLocalizations.of(context)!;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Home'),
+            title: Text(l10n.home),
             actions: [
               IconButton(
-                tooltip: 'Refresh',
+                tooltip: l10n.refresh,
                 onPressed: provider.isLoading ? null : _refresh,
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ],
           ),
+          floatingActionButton: _VoiceAssistantFab(onTap: () {
+            Navigator.of(context).pushNamed(AppRoutes.chat);
+          }),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: provider.isLoading && dashboard == null
-              ? const AppLoadingView(message: 'Loading your information...')
+              ? AppLoadingView(message: l10n.loadingInformation)
               : dashboard == null
               ? AppErrorView(
-                  message: provider.errorMessage ?? 'Something went wrong.',
+                  message: provider.errorMessage ?? l10n.somethingWentWrong,
                   onRetry: () => provider.loadDashboard(),
                 )
               : RefreshIndicator(
@@ -69,6 +76,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+// ─── Voice Assistant FAB ────────────────────────────────────────────────────────
+
+class _VoiceAssistantFab extends StatelessWidget {
+  const _VoiceAssistantFab({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.extended(
+      onPressed: onTap,
+      backgroundColor: const Color(0xFFD97706),
+      foregroundColor: Colors.white,
+      icon: const Icon(Icons.mic_rounded, size: 24),
+      label: Text(
+        AppLocalizations.of(context)!.voiceAssistant,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+      extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      elevation: 6,
+      tooltip: AppLocalizations.of(context)!.voiceAssistantTooltip,
+    );
+  }
+}
+
 class _DashboardContent extends StatelessWidget {
   const _DashboardContent({required this.dashboard});
 
@@ -77,6 +109,7 @@ class _DashboardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final completion = dashboard.profileCompletionPercentage;
 
     return SingleChildScrollView(
@@ -105,14 +138,14 @@ class _DashboardContent extends StatelessWidget {
 
               // ── Quick actions ──────────────────────────────────────────
               Text(
-                'What would you like to do?',
+                l10n.whatWouldYouLikeToDo,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
               _QuickAction(
                 icon: Icons.auto_awesome_rounded,
-                label: 'Check My Eligibility',
-                subtitle: 'AI-powered scheme recommendations for you',
+                label: l10n.checkMyEligibility,
+                subtitle: l10n.aiSchemeRecommendations,
                 color: cs.primary,
                 onTap: () => Navigator.of(context).pushNamed(
                   AppRoutes.recommendations,
@@ -121,32 +154,24 @@ class _DashboardContent extends StatelessWidget {
               const SizedBox(height: 10),
               _QuickAction(
                 icon: Icons.folder_copy_outlined,
-                label: 'My Documents',
-                subtitle: '${dashboard.totalDocuments} documents linked',
+                label: l10n.myDocuments,
+                subtitle: l10n.documentsLinked(dashboard.totalDocuments),
                 color: const Color(0xFF1B8A5A),
                 onTap: () => Navigator.of(context).pushNamed(AppRoutes.documents),
               ),
               const SizedBox(height: 10),
               _QuickAction(
                 icon: Icons.search_rounded,
-                label: 'Browse Schemes',
-                subtitle: 'Explore all available government schemes',
+                label: l10n.browseSchemes,
+                subtitle: l10n.exploreSchemes,
                 color: const Color(0xFF6A3DE8),
                 onTap: () => Navigator.of(context).pushNamed(AppRoutes.schemes),
-              ),
-              const SizedBox(height: 10),
-              _QuickAction(
-                icon: Icons.mic_rounded,
-                label: 'Voice Assistant',
-                subtitle: 'Ask about schemes using your voice',
-                color: const Color(0xFFD97706),
-                onTap: () => Navigator.of(context).pushNamed(AppRoutes.chat),
               ),
 
               // ── Document summary ───────────────────────────────────────
               const SizedBox(height: 24),
               Text(
-                'Document Summary',
+                l10n.documentSummary,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
@@ -154,7 +179,7 @@ class _DashboardContent extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatCard(
-                      label: 'Total',
+                      label: l10n.statTotal,
                       value: '${dashboard.totalDocuments}',
                       icon: Icons.description_outlined,
                       color: cs.primary,
@@ -163,7 +188,7 @@ class _DashboardContent extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatCard(
-                      label: 'Verified',
+                      label: l10n.statVerified,
                       value: '${dashboard.verifiedDocuments}',
                       icon: Icons.verified_outlined,
                       color: const Color(0xFF16803C),
@@ -172,7 +197,7 @@ class _DashboardContent extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatCard(
-                      label: 'Pending',
+                      label: l10n.statPending,
                       value:
                           '${dashboard.totalDocuments - dashboard.verifiedDocuments}',
                       icon: Icons.pending_outlined,
@@ -199,6 +224,7 @@ class _GreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(22),
@@ -226,11 +252,16 @@ class _GreetingCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Hello, ${dashboard.fullName.split(' ').first}',
+                        l10n.helloUser(dashboard.fullName.split(' ').first),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        '${dashboard.district}, ${dashboard.state}',
+                        [
+                          l10n.localizedDistrict(dashboard.district) ??
+                              dashboard.district,
+                          l10n.localizedState(dashboard.state) ??
+                              dashboard.state,
+                        ].join(', '),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
@@ -243,7 +274,7 @@ class _GreetingCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Profile $completion% complete',
+                    l10n.profileCompletionPercent(completion),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ),
@@ -282,6 +313,7 @@ class _SetupCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
@@ -310,9 +342,9 @@ class _SetupCta extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Complete Your Profile',
-                    style: TextStyle(
+                  Text(
+                    l10n.completeYourProfile,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
                       fontSize: 17,
@@ -320,7 +352,7 @@ class _SetupCta extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Upload your documents to unlock scheme recommendations.',
+                    l10n.uploadDocumentsCta,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.88),
                       fontSize: 13,

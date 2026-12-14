@@ -11,6 +11,8 @@ from app.models.digilocker import DigiLockerRecord, GovernmentDocument
 from app.models.government_scheme import GovernmentScheme, SchemeDocument, SchemeChunk
 from app.models.citizen_document import UploadedDocument, ExtractedInformation, ProfileVerification
 from app.models.recommendation import EligibilityRule, RecommendationHistory, EligibilityLog, RecommendationFeedback, CitizenSchemeMatch
+from app.models.application import Application
+from app.models.application_form import SchemeApplicationForm
 
 # this is the Alembic Config object
 config = context.config

@@ -191,6 +191,19 @@ uvicorn app.main:app --reload
 
 The API will be available at `http://localhost:8000`
 
+### Initialize the scheme catalogue
+
+After applying migrations, seed the relational catalogue from the versioned
+eligibility and presentation data:
+
+```bash
+python -m scripts.seed_schemes
+```
+
+The command is idempotent. It creates missing canonical schemes, updates
+matching rows, marks canonical schemes active, and preserves unrelated scheme
+rows and all citizen data.
+
 ### Setup (Docker)
 
 1. **Build and run with Docker Compose**
@@ -522,6 +535,80 @@ All authentication events logged:
 - Registration events
 
 ## Completed Modules
+
+### Scheme application preparation
+
+Authenticated citizens can open **Apply** from a scheme detail page. Local
+application-assist worksheets can be saved and resumed, prefilled values show
+their source, and citizens can review and generate a preparation PDF. These
+worksheets are not official forms and are not submitted. Schemes with no
+matching catalogue entry remain unmatched; automatic-entitlement definitions
+show that no application is needed.
+
+Run the migrations and seed the existing scheme catalogue and supplied
+definitions:
+
+```bash
+python -m alembic upgrade head
+python -m scripts.seed_application_forms
+python -m scripts.seed_scheme_forms
+```
+
+`seed_application_forms` creates availability rows; `seed_scheme_forms` reads
+`storage/scheme_forms/scheme_forms.json`, matches IDs/canonical IDs and then
+normalized scheme names, and updates the active form version without creating
+duplicate active forms on reruns. It does not create missing scheme catalogue
+rows: unmatched source entries are printed and skipped. The definitions are
+unverified application-assist worksheets, not official forms; their disclaimer,
+required documents, application channel, and official page are returned by the
+requirements endpoint. Verify scheme requirements before relying on them.
+
+The versioned `scheme_application_forms` table stores `form_type`
+(`official_form`, `generated_worksheet`, `external_portal`, or `unavailable`),
+verification status, source IDs, application type, channel, official URL,
+disclaimer, required documents, and JSON field definitions. Generated
+worksheets are explicitly labelled as non-official. `automatic_entitlement`
+definitions cannot create local applications. An `official_form` is linked for
+the citizen to download and complete through its stated process; this service
+does not recreate official layouts. An `external_portal` must be completed on
+the official site.
+
+Administrative form writes use `PUT /api/applications/forms/{scheme_id}` and
+require both citizen JWT auth and `X-Application-Form-Key`, configured by
+`APPLICATION_FORM_ADMIN_KEY`. Include reviewed `form_type`,
+`verification_status`, source/application URLs, and supported field definitions.
+Do not mark unverified fields or URLs as verified. Draft and PDF access is
+citizen-owner scoped; selected supporting documents must belong to that citizen.
+
+Application endpoints include `GET /api/applications/schemes/{scheme_id}/form`,
+`POST /api/applications/drafts`, `GET /api/applications/draft/{scheme_id}`,
+`PUT /api/applications/{application_id}`, `GET /api/applications/my-applications`,
+`POST /api/applications/{application_id}/validate`,
+`POST /api/applications/{application_id}/generate-pdf`, and
+`GET /api/applications/{application_id}/download`. All require the citizen JWT.
+The older requirements, create, PATCH, generate, and PDF paths remain aliases.
+The form endpoint accepts the catalogue ID/canonical ID and imported numeric
+`source_scheme_id` aliases.
+
+PDF generation creates a paginated preparation worksheet with wrapped field
+values. Aadhaar is masked. Tamil text requires a Tamil-capable font; configure
+`APPLICATION_PDF_FONT_PATH` to an installed `.ttf` font when system discovery
+does not find one.
+
+If PDF generation reports `No module named 'reportlab'`, install the declared
+dependencies into the same virtual environment used to launch Uvicorn, then
+restart the backend:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Installing packages into a different Python environment will not make them
+available to the running API process.
+
+For deployments with an existing application database, inspect the schema
+and Alembic revision before migration. Do not stamp a revision unless the
+database schema has been verified against it.
 
 ### Module 2: Mock DigiLocker Integration
 - Automatic profile retrieval using Aadhaar/Ration Card

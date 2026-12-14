@@ -25,6 +25,7 @@ from app.api.document_intelligence_routes import router as document_intelligence
 from app.models.government_scheme import GovernmentScheme, SchemeDocument, SchemeChunk
 from app.models.recommendation import EligibilityRule, RecommendationHistory, EligibilityLog, RecommendationFeedback, CitizenSchemeMatch
 from app.models.citizen_document import UploadedDocument, ExtractedInformation, ProfileVerification
+from app.models.application import Application
 from app.middleware.handlers import register_exception_handlers, register_middleware
 from app import __version__
 
@@ -91,6 +92,8 @@ def client(test_db: Session) -> TestClient:
     app.include_router(recommendation_router)
     app.include_router(voice_router)
     app.include_router(document_intelligence_router)
+    from app.api.application_routes import router as application_router
+    app.include_router(application_router)
 
     app.dependency_overrides[get_db] = lambda: test_db
 

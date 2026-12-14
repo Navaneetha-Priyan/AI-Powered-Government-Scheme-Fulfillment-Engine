@@ -93,10 +93,16 @@ class ApiService {
   }
 
   bool _isConnectivityIssue(DioException error) {
+    // Only connection-level failures mean "this host is unreachable, try the
+    // next candidate". A receive/send timeout means the server IS reachable
+    // and is still processing (e.g. first recommendation request pays the
+    // embedding-model cold start). Treating those as connectivity issues
+    // makes us silently re-fire non-idempotent POSTs (duplicate
+    // /recommendations/generate) against the next base URL while the first
+    // request is still running server-side -- the exact duplicate-POST
+    // pattern seen in backend logs. Never fall back on those.
     return error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout ||
-        error.type == DioExceptionType.receiveTimeout ||
-        error.type == DioExceptionType.sendTimeout;
+        error.type == DioExceptionType.connectionTimeout;
   }
 
   Future<dynamic> _executeWithFallback(
@@ -116,6 +122,18 @@ class ApiService {
         return response.data;
       } on DioException catch (error) {
         if (!_isConnectivityIssue(error)) {
+          if (error.type == DioExceptionType.receiveTimeout ||
+              error.type == DioExceptionType.sendTimeout) {
+            // Preserve the timeout cause so the UI can show a meaningful,
+            // retryable message instead of a generic "Request failed".
+            // This is surfaced as a failure -- NOT silently retried -- so
+            // the first tap shows loading, then an error with retry.
+            throw ApiException(
+              message:
+                  'Request timed out while generating recommendations. Please try again.',
+              statusCode: error.response?.statusCode,
+            );
+          }
           throw ApiException.fromResponse(
             statusCode: error.response?.statusCode,
             responseData: error.response?.data,
@@ -143,6 +161,25 @@ class ApiService {
   }) async {
     return _executeWithFallback(
       () => _dio.get(path, queryParameters: queryParameters),
+      path,
+    );
+  }
+
+  Future<dynamic> postWithQuery(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Duration? receiveTimeout,
+  }) async {
+    return _executeWithFallback(
+      () => _dio.post(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: receiveTimeout == null
+            ? null
+            : Options(receiveTimeout: receiveTimeout),
+      ),
       path,
     );
   }
@@ -188,6 +225,18 @@ class ApiService {
 
   Future<dynamic> put(String path, {Object? data}) async {
     return _executeWithFallback(() => _dio.put(path, data: data), path);
+  }
+
+  Future<dynamic> patch(String path, {Object? data}) async {
+    return _executeWithFallback(() => _dio.patch(path, data: data), path);
+  }
+
+  Future<List<int>> getBytes(String path) async {
+    final result = await _executeWithFallback(
+      () => _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes)),
+      path,
+    );
+    return result is List<int> ? result : List<int>.from(result as List);
   }
 
   Future<dynamic> delete(String path, {Object? data}) async {

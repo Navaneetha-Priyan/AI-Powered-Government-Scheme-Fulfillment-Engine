@@ -10,6 +10,7 @@ class StorageService {
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
   static const String _profileKey = 'cached_profile';
+  static const String _selectedLocaleKey = 'selected_locale';
 
   final SharedPreferences _preferences;
 
@@ -23,6 +24,14 @@ class StorageService {
   String? get refreshToken => _preferences.getString(_refreshTokenKey);
 
   bool get hasTokens => accessToken != null && refreshToken != null;
+
+  /// Returns the persisted locale language code (e.g. 'en', 'ta'),
+  /// or null when the user has never chosen a language.
+  String? get selectedLocale => _preferences.getString(_selectedLocaleKey);
+
+  Future<void> saveSelectedLocale(String languageCode) async {
+    await _preferences.setString(_selectedLocaleKey, languageCode);
+  }
 
   Future<void> saveTokens({
     required String accessToken,

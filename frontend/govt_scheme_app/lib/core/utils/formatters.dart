@@ -6,16 +6,22 @@ class AppFormatters {
   static final DateFormat dateTimeFormat = DateFormat('dd MMM yyyy, hh:mm a');
   static final DateFormat dateFormat = DateFormat('dd MMM yyyy');
 
-  static String displayDateTime(DateTime? value) {
+  static String displayDateTime(
+    DateTime? value, {
+    String fallback = 'Not available',
+  }) {
     if (value == null) {
-      return 'Not available';
+      return fallback;
     }
     return dateTimeFormat.format(value.toLocal());
   }
 
-  static String displayDate(DateTime? value) {
+  static String displayDate(
+    DateTime? value, {
+    String fallback = 'Not available',
+  }) {
     if (value == null) {
-      return 'Not available';
+      return fallback;
     }
     return dateFormat.format(value.toLocal());
   }

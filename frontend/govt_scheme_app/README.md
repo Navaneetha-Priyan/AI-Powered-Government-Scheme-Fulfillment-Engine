@@ -1,8 +1,8 @@
 # AI-Powered Government Scheme Fulfillment Engine - Flutter Frontend
 
-Production-oriented Flutter citizen portal for the backend modules that exist today: authentication, citizen profile, mock DigiLocker, land records, documents, income, community/caste, and dashboard.
-
-The app intentionally does not call scheme recommendation, eligibility, search, applications, notifications, AI recommendation, or admin APIs.
+Production-oriented Flutter citizen portal for authentication, citizen profile,
+mock DigiLocker, land records, documents, scheme discovery, eligibility, and
+configured application preparation.
 
 ## Backend Endpoints Used
 
@@ -24,6 +24,14 @@ The app intentionally does not call scheme recommendation, eligibility, search, 
 - `GET /citizen/caste`
 - `GET /citizen/land-records`
 - `GET /citizen/documents`
+- `GET /api/applications/schemes/{scheme_id}/form`
+- `GET /api/applications/draft/{scheme_id}`
+- `POST /api/applications/drafts`
+- `PUT /api/applications/{application_id}`
+- `GET /api/applications/my-applications`
+- `POST /api/applications/{application_id}/validate`
+- `POST /api/applications/{application_id}/generate-pdf`
+- `GET /api/applications/{application_id}/download`
 - `GET /digilocker/status`
 - `POST /digilocker/sync`
 - `GET /digilocker/documents`
@@ -81,6 +89,10 @@ flutter run
 ```
 
 ## Included Flows
+
+- Scheme details lead to dynamically rendered application-assist worksheets (text, textarea, date, number, and select fields). Profile-backed values are prefilled; required documents, application channel, official page, and the non-official worksheet disclaimer are shown. Automatic entitlements show that no application is needed, while unmatched schemes show an availability explanation instead of an invented form.
+- Citizens can review prefilled data, resolve genuine conflicts, and save/resume incomplete drafts. Required-field and conflict blockers are explained before PDF generation. The app previews the reviewed values before requesting a paginated PDF, then previews, saves through the platform file picker, and shares it. The PDF is a preparation document and must be submitted through the official scheme channel.
+- **My applications** is available from the schemes page and application screen. It lists drafts and generated PDFs; selecting an item resumes that application rather than creating a duplicate.
 
 - Splash screen checks `GET /health`, then routes by token state.
 - Login and registration store access and refresh tokens.
