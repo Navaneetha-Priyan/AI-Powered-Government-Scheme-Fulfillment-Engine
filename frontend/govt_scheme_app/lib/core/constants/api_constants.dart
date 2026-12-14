@@ -60,6 +60,7 @@ class ApiConstants {
   static const String voiceNormalize = '/voice/normalize';
   static const String voiceRecommend = '/voice/recommend';
   static const String ragQuery = '/api/schemes/rag/query';
+  static const String applications = '/api/applications';
 
   // Citizen document intelligence (the backend-first profile workflow).
   static const String intelligentDocuments = '/api/documents';
@@ -74,6 +75,23 @@ class ApiConstants {
   static String recommendationDetail(String recommendationId) {
     return '/api/recommendations/$recommendationId';
   }
+
+  static String applicationRequirements(String schemeId) =>
+      '$applications/requirements/$schemeId';
+  static String applicationForm(String schemeId) =>
+      '$applications/schemes/$schemeId/form';
+  static String applicationDraft(String schemeId) =>
+      '$applications/draft/$schemeId';
+  static const String applicationDrafts = '$applications/drafts';
+  static const String myApplications = '$applications/my-applications';
+  static String applicationDetail(String applicationId) =>
+      '$applications/$applicationId';
+  static String applicationGenerate(String applicationId) =>
+      '$applications/$applicationId/generate-pdf';
+  static String applicationValidate(String applicationId) =>
+      '$applications/$applicationId/validate';
+  static String applicationPdf(String applicationId) =>
+      '$applications/$applicationId/download';
 
   static String digilockerDocument(String documentId) {
     return '/digilocker/documents/$documentId';

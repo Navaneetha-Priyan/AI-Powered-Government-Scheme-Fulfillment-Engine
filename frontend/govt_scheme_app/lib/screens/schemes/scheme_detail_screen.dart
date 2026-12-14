@@ -11,16 +11,21 @@ import '../../models/eligibility.dart';
 import '../../models/government_scheme.dart';
 import '../../providers/eligibility_provider.dart';
 import '../../providers/scheme_provider.dart';
+import '../../routes/app_routes.dart';
 import '../recommendations/widgets/citizen_rule_list.dart';
 
 /// Human-readable document labels from the centralized evidence mapping —
 /// raw snake_case requirement keys are never shown to citizens.
-List<String> checkHumanizedDocuments(EligibilityCheck check, {String languageCode = 'en'}) {
+List<String> checkHumanizedDocuments(
+  EligibilityCheck check, {
+  String languageCode = 'en',
+}) {
   final labels = <String>[];
   for (final doc in check.requiredDocuments) {
-    final label =
-        humanizeEvidenceRequirement(doc.trim().toLowerCase(),
-            languageCode: languageCode);
+    final label = humanizeEvidenceRequirement(
+      doc.trim().toLowerCase(),
+      languageCode: languageCode,
+    );
     if (label.isNotEmpty && !labels.contains(label)) labels.add(label);
   }
   return labels;
@@ -63,15 +68,13 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
 
   /// "About this scheme": curated presentation text only. The legacy raw
   /// `description` column (PDF extraction) is NEVER used as a fallback.
-  String _aboutText(
-    GovernmentScheme scheme,
-    AppLocalizations l10n,
-  ) =>
+  String _aboutText(GovernmentScheme scheme, AppLocalizations l10n) =>
       scheme.cleanAbout ?? _aboutFallback(l10n);
 
   /// "What you get": validated curated benefit bullets. When none exist the
   /// section is omitted entirely — raw extraction is never displayed.
-  List<String> _benefitsBullets(GovernmentScheme scheme) => scheme.cleanBenefits;
+  List<String> _benefitsBullets(GovernmentScheme scheme) =>
+      scheme.cleanBenefits;
 
   @override
   Widget build(BuildContext context) {
@@ -107,91 +110,135 @@ class _SchemeDetailScreenState extends State<SchemeDetailScreen> {
         }
 
         return Scaffold(
-          appBar: AppBar(title: Text(selected.displayTitle)),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              // "About this scheme": curated presentation text only. Raw PDF
-              // extraction (the legacy `description` column) is never used as a
-              // fallback; the safe fallback text is shown instead.
-              _InfoSection(
-                title: l10n.aboutThisScheme,
-                body: _aboutText(selected, l10n),
+          appBar: AppBar(
+            title: Text(
+              selected.displayTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  // "About this scheme": curated presentation text only. Raw PDF
+                  // extraction (the legacy `description` column) is never used as a
+                  // fallback; the safe fallback text is shown instead.
+                  _InfoSection(
+                    title: l10n.aboutThisScheme,
+                    body: _aboutText(selected, l10n),
+                  ),
+                  _EligibilitySection(
+                    eligibility: eligibilityProvider.eligibilityFor(
+                      widget.schemeId,
+                    ),
+                    isLoading: eligibilityProvider.isLoadingScheme(
+                      widget.schemeId,
+                    ),
+                    errorMessage: eligibilityProvider.errorFor(widget.schemeId),
+                    onRefresh: () => _loadEligibility(refresh: true),
+                  ),
+                  if (selected.cleanWhoItIsFor != null)
+                    _InfoSection(
+                      title: l10n.whoThisIsFor,
+                      body: selected.cleanWhoItIsFor!,
+                    ),
+                  if (selected.cleanEligibilitySummary != null)
+                    _InfoSection(
+                      title: l10n.eligibilityCriteria,
+                      body: selected.cleanEligibilitySummary!,
+                    ),
+                  if (selected.cleanDocuments.isNotEmpty)
+                    _InfoSection(
+                      title: l10n.documentsYouMayNeed,
+                      body: selected.cleanDocuments.join('\n'),
+                    ),
+                  // "What you get": only rendered when curated, validated benefit
+                  // bullets exist. Raw PDF benefits are never displayed, and an
+                  // empty list omits the section entirely.
+                  if (_benefitsBullets(selected).isNotEmpty)
+                    _InfoSection(
+                      title: l10n.whatYouGet,
+                      body: _benefitsBullets(
+                        selected,
+                      ).map((benefit) => '• $benefit').join('\n'),
+                    ),
+                  if (selected.cleanApplication.isNotEmpty)
+                    _InfoSection(
+                      title: l10n.howToApply,
+                      body: selected.cleanApplication.join('\n'),
+                    ),
+                  _InfoSection(
+                    title: l10n.department,
+                    body: localizedAdministrativeValue(
+                      selected.department,
+                      Localizations.localeOf(context).languageCode,
+                    ),
+                  ),
+                  _InfoSection(
+                    title: l10n.state,
+                    body:
+                        localizedAdministrativeValue(
+                          selected.state,
+                          Localizations.localeOf(context).languageCode,
+                        ).isEmpty
+                        ? l10n.allIndia
+                        : localizedAdministrativeValue(
+                            selected.state,
+                            Localizations.localeOf(context).languageCode,
+                          ),
+                  ),
+                  _InfoSection(
+                    title: l10n.lastUpdated,
+                    body: AppFormatters.displayDateTime(
+                      selected.updatedAt ?? selected.createdAt,
+                    ),
+                  ),
+                  if (selected.officialLink != null)
+                    _InfoSection(
+                      title: l10n.officialLink,
+                      body: selected.officialLink!,
+                    ),
+                  if (selected.sourceDocument != null)
+                    _InfoSection(
+                      title: l10n.sourceDocument,
+                      body: selected.sourceDocument!,
+                    ),
+                ],
               ),
-              _EligibilitySection(
-                eligibility: eligibilityProvider.eligibilityFor(
-                  widget.schemeId,
-                ),
-                isLoading: eligibilityProvider.isLoadingScheme(widget.schemeId),
-                errorMessage: eligibilityProvider.errorFor(widget.schemeId),
-                onRefresh: () => _loadEligibility(refresh: true),
-              ),
-              if (selected.cleanWhoItIsFor != null)
-                _InfoSection(
-                  title: l10n.whoThisIsFor,
-                  body: selected.cleanWhoItIsFor!,
-                ),
-              if (selected.cleanEligibilitySummary != null)
-                _InfoSection(
-                  title: l10n.eligibilityCriteria,
-                  body: selected.cleanEligibilitySummary!,
-                ),
-              if (selected.cleanDocuments.isNotEmpty)
-                _InfoSection(
-                  title: l10n.documentsYouMayNeed,
-                  body: selected.cleanDocuments.join('\n'),
-                ),
-              // "What you get": only rendered when curated, validated benefit
-              // bullets exist. Raw PDF benefits are never displayed, and an
-              // empty list omits the section entirely.
-              if (_benefitsBullets(selected).isNotEmpty)
-                _InfoSection(
-                  title: l10n.whatYouGet,
-                  body: _benefitsBullets(selected)
-                      .map((benefit) => '• $benefit')
-                      .join('\n'),
-                ),
-              if (selected.cleanApplication.isNotEmpty)
-                _InfoSection(
-                  title: l10n.howToApply,
-                  body: selected.cleanApplication.join('\n'),
-                ),
-              _InfoSection(
-                title: l10n.department,
-                body: localizedAdministrativeValue(
-                  selected.department,
-                  Localizations.localeOf(context).languageCode,
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
               ),
-              _InfoSection(
-                title: l10n.state,
-                body: localizedAdministrativeValue(
-                  selected.state,
-                  Localizations.localeOf(context).languageCode,
-                ).isEmpty
-                    ? l10n.allIndia
-                    : localizedAdministrativeValue(
-                        selected.state,
-                        Localizations.localeOf(context).languageCode,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.of(context).pushNamed(
+                        AppRoutes.application,
+                        arguments: widget.schemeId,
                       ),
-              ),
-              _InfoSection(
-                title: l10n.lastUpdated,
-                body: AppFormatters.displayDateTime(
-                  selected.updatedAt ?? selected.createdAt,
+                      icon: const Icon(Icons.edit_document),
+                      label: Text(l10n.apply),
+                    ),
+                  ),
                 ),
               ),
-              if (selected.officialLink != null)
-                _InfoSection(
-                  title: l10n.officialLink,
-                  body: selected.officialLink!,
-                ),
-              if (selected.sourceDocument != null)
-                _InfoSection(
-                  title: l10n.sourceDocument,
-                  body: selected.sourceDocument!,
-                ),
-            ],
+            ),
           ),
         );
       },
@@ -220,9 +267,7 @@ class _EligibilitySection extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: AppLoadingView(
-            messageKey: AppMessageKey.genericLoading,
-          ),
+          child: AppLoadingView(messageKey: AppMessageKey.genericLoading),
         ),
       );
     }
@@ -232,10 +277,7 @@ class _EligibilitySection extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: AppErrorView(
-            message: errorMessage!,
-            onRetry: onRefresh,
-          ),
+          child: AppErrorView(message: errorMessage!, onRetry: onRefresh),
         ),
       );
     }
@@ -289,8 +331,9 @@ class _EligibilitySection extends StatelessWidget {
       EligibilityStatus.unknown => colorScheme.outline,
     };
     final counts = result.mandatoryConditionCounts;
-    final progress =
-        counts == null || counts.total == 0 ? null : counts.passed / counts.total;
+    final progress = counts == null || counts.total == 0
+        ? null
+        : counts.passed / counts.total;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -326,7 +369,7 @@ class _EligibilitySection extends StatelessWidget {
                     presentation.status == EligibilityStatus.eligible
                         ? Icons.check_circle_rounded
                         : presentation.status ==
-                                EligibilityStatus.insufficientInformation
+                              EligibilityStatus.insufficientInformation
                         ? Icons.help_outline_rounded
                         : presentation.status == EligibilityStatus.notEligible
                         ? Icons.cancel_rounded
@@ -335,10 +378,7 @@ class _EligibilitySection extends StatelessWidget {
                   ),
                   side: BorderSide(color: statusColor),
                   backgroundColor: statusColor.withValues(alpha: 0.12),
-                  label: Text(
-                    presentation.statusLabel,
-                    softWrap: true,
-                  ),
+                  label: Text(presentation.statusLabel, softWrap: true),
                 ),
                 Chip(
                   avatar: Icon(

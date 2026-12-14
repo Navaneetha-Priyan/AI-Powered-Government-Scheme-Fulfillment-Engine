@@ -9,6 +9,7 @@ import 'core/services/voice_recorder_service.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'providers/app_provider.dart';
+import 'providers/application_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/citizen_provider.dart';
 import 'providers/dashboard_provider.dart';
@@ -20,6 +21,7 @@ import 'providers/profile_provider.dart';
 import 'providers/recommendation_provider.dart';
 import 'providers/scheme_provider.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/application_repository.dart';
 import 'repositories/citizen_repository.dart';
 import 'repositories/dashboard_repository.dart';
 import 'repositories/digilocker_repository.dart';
@@ -49,6 +51,7 @@ Future<void> main() async {
   final eligibilityRepository = EligibilityRepository(apiService);
   final recommendationRepository = RecommendationRepository(apiService);
   final voiceApiService = VoiceApiService(apiService: apiService);
+  final applicationRepository = ApplicationRepository(apiService);
 
   runApp(
     MultiProvider(
@@ -66,6 +69,8 @@ Future<void> main() async {
         Provider.value(value: eligibilityRepository),
         Provider.value(value: recommendationRepository),
         Provider.value(value: voiceApiService),
+        Provider.value(value: applicationRepository),
+        ChangeNotifierProvider(create: (_) => ApplicationProvider(applicationRepository)),
         ChangeNotifierProvider(create: (_) => VoiceRecorderService()),
         ChangeNotifierProvider(
           create: (_) => AppProvider(authRepository, storageService: storageService),

@@ -7,6 +7,7 @@ import '../../core/utils/presentation_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../core/widgets/app_states.dart';
 import '../../providers/scheme_provider.dart';
+import '../../routes/app_routes.dart';
 import 'scheme_detail_screen.dart';
 
 class SchemesScreen extends StatefulWidget {
@@ -69,7 +70,18 @@ class _SchemesScreenState extends State<SchemesScreen> {
       builder: (context, provider, _) {
         final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          appBar: AppBar(title: Text(l10n.schemeDiscovery)),
+          appBar: AppBar(
+            title: Text(l10n.schemeDiscovery),
+            actions: [
+              IconButton(
+                tooltip: 'My applications',
+                onPressed: () => Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.applicationHistory),
+                icon: const Icon(Icons.history),
+              ),
+            ],
+          ),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),

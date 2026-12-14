@@ -166,12 +166,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     String? path;
     String? fileName;
     if (source == _PickSource.file) {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
       );
-      path = result?.files.single.path;
-      fileName = result?.files.single.name;
+      path = file?.path;
+      fileName = file?.name;
     } else {
       final image = await ImagePicker().pickImage(
         source: source == _PickSource.camera
@@ -461,21 +461,23 @@ class _DocumentCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 50,
-              width: 50,
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(type.icon, color: statusColor, size: 24),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final details = Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 50,
+                  width: 50,
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(type.icon, color: statusColor, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -560,10 +562,11 @@ class _DocumentCard extends StatelessWidget {
                       ],
                     ),
                 ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
+                  ),
+                ),
+              ],
+            );
+            final action = SizedBox(
               height: 36,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -579,8 +582,31 @@ class _DocumentCard extends StatelessWidget {
                   document == null ? l10n.upload : l10n.replace,
                 ),
               ),
-            ),
-          ],
+            );
+
+            if (constraints.maxWidth < 360) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  details,
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
+                  ),
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: details),
+                const SizedBox(width: 8),
+                action,
+              ],
+            );
+          },
         ),
       ),
     );

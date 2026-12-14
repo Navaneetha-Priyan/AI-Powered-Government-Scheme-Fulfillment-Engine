@@ -17,6 +17,8 @@ import '../screens/profile/edit_profile_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/recommendations/recommendations_screen.dart';
 import '../screens/schemes/schemes_screen.dart';
+import '../screens/applications/application_screen.dart';
+import '../screens/applications/application_history_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/splash/splash_screen.dart';
 
@@ -39,6 +41,8 @@ class AppRoutes {
   static const String recommendations = '/recommendations';
   static const String settings = '/settings';
   static const String chat = '/chat';
+  static const String application = '/application';
+  static const String applicationHistory = '/applications';
 
   static Route<dynamic> generateRoute(RouteSettings routeSettings) {
     switch (routeSettings.name) {
@@ -116,6 +120,27 @@ class AppRoutes {
       case recommendations:
         return MaterialPageRoute(
           builder: (_) => const _ProtectedRoute(child: RecommendationsScreen()),
+          settings: routeSettings,
+        );
+      case application:
+        final arguments = routeSettings.arguments;
+        final routeArguments = arguments is Map
+            ? Map<String, dynamic>.from(arguments)
+            : <String, dynamic>{'schemeId': arguments};
+        final schemeId = routeArguments['schemeId']?.toString() ?? '';
+        return MaterialPageRoute(
+          builder: (_) => _ProtectedRoute(
+            child: ApplicationScreen(
+              schemeId: schemeId,
+              applicationId: routeArguments['applicationId']?.toString(),
+            ),
+          ),
+          settings: routeSettings,
+        );
+      case applicationHistory:
+        return MaterialPageRoute(
+          builder: (_) =>
+              const _ProtectedRoute(child: ApplicationHistoryScreen()),
           settings: routeSettings,
         );
       case AppRoutes.settings:

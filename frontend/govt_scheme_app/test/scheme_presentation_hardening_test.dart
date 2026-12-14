@@ -284,7 +284,6 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_schemeScreen(_schemeFromJson(_pmmvyJson())));
       await tester.pumpAndSettle();
-
       expect(find.text('About this scheme'), findsOneWidget);
       expect(
         find.text('Information about this scheme is being prepared.'),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -58,7 +58,7 @@ class _RecommendationDetailScreenState
   Widget build(BuildContext context) {
     return Consumer<RecommendationProvider>(
       builder: (context, provider, _) {
-final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
+        final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
         final match =
             provider.recommendationFor(widget.recommendationId) ??
             widget.initialMatch;
@@ -87,224 +87,254 @@ final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
 
         return Scaffold(
           appBar: AppBar(title: Text(l10n.recommendationDetail)),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        match.displayTitle,
-                        softWrap: true,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Chip(
-                            backgroundColor: statusColor.withValues(
-                              alpha: 0.14,
-                            ),
-                            side: BorderSide(color: statusColor),
-                            label: ConstrainedBox(
-                              constraints:
-                                  const BoxConstraints(maxWidth: 220),
-                              child: Text(
-                                // Citizen label from the presentation layer;
-                                // raw backend statuses are never shown.
-                                statusLabel,
-                                softWrap: true,
-                                style: TextStyle(color: statusColor),
-                              ),
-                            ),
+                          Text(
+                            match.displayTitle,
+                            softWrap: true,
+                            style: Theme.of(context).textTheme.headlineSmall,
                           ),
-                          if (match.conditionSummary != null)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.fact_check_outlined,
-                                size: 18,
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Chip(
+                                backgroundColor: statusColor.withValues(
+                                  alpha: 0.14,
+                                ),
+                                side: BorderSide(color: statusColor),
+                                label: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 220,
+                                  ),
+                                  child: Text(
+                                    // Citizen label from the presentation layer;
+                                    // raw backend statuses are never shown.
+                                    statusLabel,
+                                    softWrap: true,
+                                    style: TextStyle(color: statusColor),
+                                  ),
+                                ),
                               ),
-                              label: Text(match.conditionSummary!),
-                            ),
-                          if (match.applicationReady)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.task_alt_rounded,
-                                size: 18,
+                              if (match.conditionSummary != null)
+                                Chip(
+                                  avatar: const Icon(
+                                    Icons.fact_check_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(match.conditionSummary!),
+                                ),
+                              if (match.applicationReady)
+                                Chip(
+                                  avatar: const Icon(
+                                    Icons.task_alt_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.applicationReady),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // â”€â”€ Structured citizen sections: raw recommendation_reason
+                  // log strings (e.g. "â€¦ | Benefit: , N | 7%") are never shown.
+                  if (match.cardMatchBullets.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _DetailSection(
+                      title: 'Why this may be useful for you',
+                      icon: Icons.lightbulb_outline,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final bullet in match.cardMatchBullets)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color: Color(0xFF16803C),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      bullet,
+                                      softWrap: true,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyLarge,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              label: Text(l10n.applicationReady),
                             ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              // â”€â”€ Structured citizen sections: raw recommendation_reason
-              // log strings (e.g. "â€¦ | Benefit: , N | 7%") are never shown.
-              if (match.cardMatchBullets.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _DetailSection(
-                   title: 'Why this may be useful for you',
-                   icon: Icons.lightbulb_outline,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final bullet in match.cardMatchBullets)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.check_circle_rounded,
-                                  size: 18, color: Color(0xFF16803C)),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(bullet,
-                                    softWrap: true,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (match.cardMissingBullets.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _DetailSection(
-                  title: 'What information is missing',
-                  icon: Icons.info_outline_rounded,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final bullet in match.cardMissingBullets)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.help_outline_rounded,
-                                  size: 18,
-                                  color:
-                                      Theme.of(context).colorScheme.tertiary),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(bullet,
-                                    softWrap: true,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              // "About this scheme": clean curated short description. When
-              // none exists (needs-review schemes), the safe fallback is
-              // shown — raw PDF extraction is never used as fallback.
-              _DetailSection(
-                title: 'About this scheme',
-                icon: Icons.description_outlined,
-                child: Text(
-                  match.cleanShortDescription ??
-                      RecommendationMatch.aboutFallback,
-                  softWrap: true,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ),
-              // "What you get": curated benefit bullets only. Raw DB/RAG-derived
-              // benefit text is never used as a fallback — when no validated
-              // bullets exist the section is omitted entirely.
-              if (match.benefitBullets.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _DetailSection(
-                  title: 'What you get',
-                  icon: Icons.savings_outlined,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final bullet in match.benefitBullets)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.check_circle_rounded,
-                                  size: 18, color: Color(0xFF16803C)),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(bullet,
-                                    softWrap: true,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (match.requiredDocuments.isNotEmpty ||
-                  match.missingRequirements.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _EvidenceChecklistCard(match: match),
-              ],
-              // NOT shown here: a raw \"Missing requirements\" list would leak
-              // internal field names (income_tax_payer, farmer_registration,
-              // ...). _EvidenceChecklistCard above already surfaces every
-              // missing item with a human-readable label + next action.
-              // The curated "What you get" bullets above already carry the
-              // citizen-facing benefit text; the raw `benefits`/`estimated
-              // benefit` strings are intentionally NOT repeated here.
-              // Raw retrieval text (semantic_query) is internal debug info and
-              // is NEVER shown to citizens.
-              const SizedBox(height: 12),
-              _DetailSection(
-                title: l10n.nextSteps,
-                icon: Icons.rocket_launch_outlined,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      match.applicationReady
-                          ? l10n.profileReadyForScheme
-                          : l10n.completeProfileForScheme,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              SchemeDetailScreen(schemeId: match.schemeId),
-                        ),
-                      ),
-                      icon: const Icon(Icons.article_outlined),
-                      label: Text(l10n.viewSchemeDetails),
                     ),
                   ],
-                ),
+                  if (match.cardMissingBullets.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _DetailSection(
+                      title: 'What information is missing',
+                      icon: Icons.info_outline_rounded,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final bullet in match.cardMissingBullets)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.help_outline_rounded,
+                                    size: 18,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.tertiary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      bullet,
+                                      softWrap: true,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyLarge,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  // "About this scheme": clean curated short description. When
+                  // none exists (needs-review schemes), the safe fallback is
+                  // shown — raw PDF extraction is never used as fallback.
+                  _DetailSection(
+                    title: 'About this scheme',
+                    icon: Icons.description_outlined,
+                    child: Text(
+                      match.cleanShortDescription ??
+                          RecommendationMatch.aboutFallback,
+                      softWrap: true,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
+                  // "What you get": curated benefit bullets only. Raw DB/RAG-derived
+                  // benefit text is never used as a fallback — when no validated
+                  // bullets exist the section is omitted entirely.
+                  if (match.benefitBullets.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _DetailSection(
+                      title: 'What you get',
+                      icon: Icons.savings_outlined,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final bullet in match.benefitBullets)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color: Color(0xFF16803C),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      bullet,
+                                      softWrap: true,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyLarge,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (match.requiredDocuments.isNotEmpty ||
+                      match.missingRequirements.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _EvidenceChecklistCard(match: match),
+                  ],
+                  // NOT shown here: a raw \"Missing requirements\" list would leak
+                  // internal field names (income_tax_payer, farmer_registration,
+                  // ...). _EvidenceChecklistCard above already surfaces every
+                  // missing item with a human-readable label + next action.
+                  // The curated "What you get" bullets above already carry the
+                  // citizen-facing benefit text; the raw `benefits`/`estimated
+                  // benefit` strings are intentionally NOT repeated here.
+                  // Raw retrieval text (semantic_query) is internal debug info and
+                  // is NEVER shown to citizens.
+                  const SizedBox(height: 12),
+                  _DetailSection(
+                    title: l10n.nextSteps,
+                    icon: Icons.rocket_launch_outlined,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          match.applicationReady
+                              ? l10n.profileReadyForScheme
+                              : l10n.completeProfileForScheme,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 12),
+                        if (match.applicationReady)
+                          FilledButton.icon(
+                            onPressed: () => Navigator.of(context).pushNamed(
+                              AppRoutes.application,
+                              arguments: match.schemeId,
+                            ),
+                            icon: const Icon(Icons.edit_document),
+                            label: Text(l10n.apply),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SchemeDetailScreen(schemeId: match.schemeId),
+                            ),
+                          ),
+                          icon: const Icon(Icons.article_outlined),
+                          label: Text(l10n.viewSchemeDetails),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -323,14 +353,18 @@ class _EvidenceChecklistCard extends StatelessWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     final available = items.where((e) => e.status.isHeld).toList();
     final neededDocs = items
-        .where((e) =>
-            e.kind == EvidenceKind.document &&
-            e.status == EvidenceStatus.needed)
+        .where(
+          (e) =>
+              e.kind == EvidenceKind.document &&
+              e.status == EvidenceStatus.needed,
+        )
         .toList();
     final neededProfile = items
-        .where((e) =>
-            e.kind == EvidenceKind.profileInfo &&
-            e.status == EvidenceStatus.needed)
+        .where(
+          (e) =>
+              e.kind == EvidenceKind.profileInfo &&
+              e.status == EvidenceStatus.needed,
+        )
         .toList();
     final manual = items
         .where((e) => e.status == EvidenceStatus.manual)
@@ -384,7 +418,8 @@ class _EvidenceChecklistCard extends StatelessWidget {
                 icon: Icons.description_outlined,
                 iconColor: Theme.of(context).colorScheme.outline,
                 label: entry.label,
-                note: entry.note ??
+                note:
+                    entry.note ??
                     'Additional scheme-specific evidence may be required.',
               ),
           ],
@@ -401,11 +436,12 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text(text,
-          style: Theme.of(context)
-              .textTheme
-              .labelLarge
-              ?.copyWith(fontWeight: FontWeight.w700)),
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -419,8 +455,12 @@ class _ChecklistRow extends StatelessWidget {
     this.actionLabel,
     this.actionRoute,
   });
-  final IconData icon; final Color iconColor; final String label;
-  final String? note; final String? actionLabel; final String? actionRoute;
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String? note;
+  final String? actionLabel;
+  final String? actionRoute;
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -438,13 +478,17 @@ class _ChecklistRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label,
-                    softWrap: true,
-                    style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  label,
+                  softWrap: true,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 if (note != null && note!.isNotEmpty)
-                  Text(note!,
-                      softWrap: true,
-                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    note!,
+                    softWrap: true,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 if (actionLabel != null && actionRoute != null)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -499,8 +543,10 @@ class _DetailSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(title,
-                      style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ],
             ),
@@ -512,4 +558,3 @@ class _DetailSection extends StatelessWidget {
     );
   }
 }
-

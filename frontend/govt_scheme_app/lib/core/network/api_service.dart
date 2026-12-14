@@ -227,6 +227,18 @@ class ApiService {
     return _executeWithFallback(() => _dio.put(path, data: data), path);
   }
 
+  Future<dynamic> patch(String path, {Object? data}) async {
+    return _executeWithFallback(() => _dio.patch(path, data: data), path);
+  }
+
+  Future<List<int>> getBytes(String path) async {
+    final result = await _executeWithFallback(
+      () => _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes)),
+      path,
+    );
+    return result is List<int> ? result : List<int>.from(result as List);
+  }
+
   Future<dynamic> delete(String path, {Object? data}) async {
     return _executeWithFallback(() => _dio.delete(path, data: data), path);
   }

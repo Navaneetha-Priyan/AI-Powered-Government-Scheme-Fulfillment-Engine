@@ -28,7 +28,9 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   Future<void> _load() async {
     final p = context.read<RecommendationProvider>();
     if (!p.hasLoaded) {
-      try { await p.loadRecommendations(); } catch (_) {}
+      try {
+        await p.loadRecommendations();
+      } catch (_) {}
     }
   }
 
@@ -72,7 +74,9 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               IconButton(
                 tooltip: l10n.recommendationHistory,
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const RecommendationHistoryScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const RecommendationHistoryScreen(),
+                  ),
                 ),
                 icon: const Icon(Icons.history_rounded),
               ),
@@ -86,57 +90,74 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
           body: (p.isLoading || p.isRefreshing) && summary == null
               ? AppLoadingView(message: l10n.findingBestSchemes)
               : summary == null && p.errorMessage != null
-                  ? AppErrorView(
-                      message: _displayError(p.errorMessage!),
-                      // Retry the load instead of forcing a generate, so the
-                      // button behaves identically on first and second taps.
-                      onRetry: _load,
-                    )
-                  : summary == null
-                      ? EmptyStateView(
-                          message: l10n.noRecommendationsYet,
-                          subtitle: l10n.generateRecommendationsDescription,
-                          icon: Icons.auto_awesome_outlined,
-                          actionLabel: l10n.generateRecommendations,
-                          onAction: _generate,
-                        )
-                      : summary.recommendations.isEmpty
-                          ? RefreshIndicator(
-                              onRefresh: _refresh,
-                              child: EmptyStateView(
-                                message: l10n.noEligibleSchemes,
-                                subtitle: l10n.uploadMoreDocuments,
-                                icon: Icons.search_off_rounded,
-                                actionLabel: l10n.refresh,
-                                onAction: _refresh,
-                              ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: _refresh,
-                              child: CustomScrollView(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                slivers: [
-                                  SliverToBoxAdapter(
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                                      child: _SummaryHeader(summary: summary, isRefreshing: p.isRefreshing),
-                                    ),
-                                  ),
-                                  SliverPadding(
-                                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                                    sliver: SliverList(
-                                      delegate: SliverChildBuilderDelegate(
-                                        (context, i) => Padding(
-                                          padding: const EdgeInsets.only(bottom: 12),
-                                          child: _SchemeCard(match: summary.recommendations[i]),
-                                        ),
-                                        childCount: summary.recommendations.length,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+              ? AppErrorView(
+                  message: _displayError(p.errorMessage!),
+                  // Retry the load instead of forcing a generate, so the
+                  // button behaves identically on first and second taps.
+                  onRetry: _load,
+                )
+              : summary == null
+              ? EmptyStateView(
+                  message: l10n.noRecommendationsYet,
+                  subtitle: l10n.generateRecommendationsDescription,
+                  icon: Icons.auto_awesome_outlined,
+                  actionLabel: l10n.generateRecommendations,
+                  onAction: _generate,
+                )
+              : summary.recommendations.isEmpty
+              ? RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: EmptyStateView(
+                    message: l10n.noEligibleSchemes,
+                    subtitle: l10n.uploadMoreDocuments,
+                    icon: Icons.search_off_rounded,
+                    actionLabel: l10n.refresh,
+                    onAction: _refresh,
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: _SummaryHeader(
+                                summary: summary,
+                                isRefreshing: p.isRefreshing,
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, i) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 760,
+                                  ),
+                                  child: _SchemeCard(
+                                    match: summary.recommendations[i],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            childCount: summary.recommendations.length,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
         );
       },
     );
@@ -159,9 +180,18 @@ class _SummaryHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(l10n.yourRecommendations, style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(
+                  child: Text(
+                    l10n.yourRecommendations,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
                 if (isRefreshing)
-                  const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4)),
+                  const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -169,12 +199,18 @@ class _SummaryHeader extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _Chip(icon: Icons.check_circle_outline, label: l10n.eligibleCount(summary.eligibleCount), color: const Color(0xFF16803C)),
+                _Chip(
+                  icon: Icons.check_circle_outline,
+                  label: l10n.eligibleCount(summary.eligibleCount),
+                  color: const Color(0xFF16803C),
+                ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.generatedOn(AppFormatters.displayDateTime(summary.generatedAt)),
+              l10n.generatedOn(
+                AppFormatters.displayDateTime(summary.generatedAt),
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -204,7 +240,14 @@ class _Chip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
         ],
       ),
     );
@@ -220,14 +263,19 @@ class _SchemeCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     final cs = Theme.of(context).colorScheme;
     final isEligible = match.isEligible;
-    final eligColor = isEligible ? const Color(0xFF16803C) : const Color(0xFF9A6B00);
+    final eligColor = isEligible
+        ? const Color(0xFF16803C)
+        : const Color(0xFF9A6B00);
 
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => RecommendationDetailScreen(recommendationId: match.id, initialMatch: match),
+            builder: (_) => RecommendationDetailScreen(
+              recommendationId: match.id,
+              initialMatch: match,
+            ),
           ),
         ),
         child: Padding(
@@ -239,30 +287,47 @@ class _SchemeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    height: 40, width: 40,
+                    height: 40,
+                    width: 40,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: cs.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
-                    child: Text('#${match.rankingPosition}',
-                        style: TextStyle(color: cs.primary, fontWeight: FontWeight.w800, fontSize: 13)),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '#${match.rankingPosition}',
+                      style: TextStyle(
+                        color: cs.primary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(match.displayTitle,
-                            softWrap: true,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          match.displayTitle,
+                          softWrap: true,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                         const SizedBox(height: 4),
                         _StatusPill(
-                            status: cardStatusLine(match.eligibilityStatus),
-                            color: eligColor),
+                          status: cardStatusLine(match.eligibilityStatus),
+                          color: eligColor,
+                        ),
                         if (isEligible)
-                          const Text('Highly Recommended',
-                              style: TextStyle(color: Color(0xFF16803C), fontWeight: FontWeight.w700, fontSize: 12)),
+                          const Text(
+                            'Highly Recommended',
+                            style: TextStyle(
+                              color: Color(0xFF16803C),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -275,16 +340,22 @@ class _SchemeCard extends StatelessWidget {
               // are intentionally never rendered on the card. The short
               // description comes from the curated presentation metadata.
               if (match.cleanShortDescription != null) ...[
-                Text(match.cleanShortDescription!,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: true,
-                    style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  match.cleanShortDescription!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 4),
               ],
               if (match.cardMatchBullets.isNotEmpty) ...[
-                Text(l10n.whyThisMayBeUseful,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.whyThisMayBeUseful,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
                 for (final bullet in match.cardMatchBullets)
                   _Bullet(icon: Icons.check_circle_outline, text: bullet),
@@ -294,16 +365,24 @@ class _SchemeCard extends StatelessWidget {
               // an empty list omits the section entirely.
               if (match.benefitBullets.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(l10n.benefitsLabel,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.benefitsLabel,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
                 for (final bullet in match.benefitBullets.take(3))
                   _Bullet(icon: Icons.check_circle_outline, text: bullet),
               ],
               if (match.cardMissingBullets.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(l10n.moreInformationNeededLabel,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.moreInformationNeededLabel,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 2),
                 for (final bullet in match.cardMissingBullets)
                   _Bullet(icon: Icons.info_outline_rounded, text: bullet),
@@ -314,7 +393,10 @@ class _SchemeCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => RecommendationDetailScreen(recommendationId: match.id, initialMatch: match),
+                      builder: (_) => RecommendationDetailScreen(
+                        recommendationId: match.id,
+                        initialMatch: match,
+                      ),
                     ),
                   ),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -351,7 +433,10 @@ class _StatusPill extends StatelessWidget {
           status,
           softWrap: true,
           style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w700, color: color),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
         ),
       ),
     );
@@ -373,8 +458,11 @@ class _Bullet extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon,
-                size: 15, color: Theme.of(context).colorScheme.primary),
+            child: Icon(
+              icon,
+              size: 15,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           const SizedBox(width: 6),
           Expanded(
